@@ -1,8 +1,9 @@
 import type { Request, Response } from 'express';
 import { randomBytes } from 'node:crypto';
+import { exchangeSpotifyCode } from '../services/spotify';
 
 // Handles Spotify callback
-export const spotifyCallback = (req: Request, res: Response) => {
+export const spotifyCallback = async (req: Request, res: Response) => {
     // Reads state from URL and the cookie
     const returnedState = req.query.state;
     const savedState = req.cookies.spotify_oauth_state;
@@ -16,8 +17,27 @@ export const spotifyCallback = (req: Request, res: Response) => {
         return;
     }
 
-    // Confirms states match
-    res.send('State matched');
+    // Reads authorization code received by Spotify
+    const code = req.query.code;
+
+    if (typeof code !== 'string' || !code) {
+        res.status(400).send('Spotify did not return an authorization code.');
+        return;
+    }
+
+    // Gets an access token from Spotify
+    try {
+        const tokens = await exchangeSpotifyCode(code);
+
+        if (!tokens?.access_token) {
+            throw new Error('Spotify did not return an access token');
+        }
+
+        res.send('Spotify access token receieved');
+    } catch (error) {
+        console.error(error);
+        res.status(502).send('Could not get Spotify access token.');
+    }
 };
 
 // Starts Spotify login
@@ -54,4 +74,3 @@ export const spotifyLogin = (_req: Request, res: Response) => {
     // Sends browser to Spotify
     res.redirect(url.toString());
 };
-
