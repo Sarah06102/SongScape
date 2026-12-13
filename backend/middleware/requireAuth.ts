@@ -1,0 +1,1 @@
+// Checks session before a route runs - if user signed in route can use their user ID
