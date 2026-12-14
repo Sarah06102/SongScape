@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { FaArrowRightLong } from "react-icons/fa6";
+import Navbar from '../components/Navbar';
 
 const covers = [
     '/covers/pnd.jpeg',
@@ -47,7 +48,7 @@ const Home = () => {
     return (
         <div className="bg-[#32152F] min-h-screen overflow-x-hidden">
             <main className="min-h-dvh bg-[radial-gradient(ellipse_at_75%_45%,#5C2750_0%,#32152F_70%)]">
-                <header className="text-left px-6 py-6 sm:px-12"><h1 className="text-[#FFF2E3] font-[InstrumentSerif-Regular] font-bold text-4xl">SongScape</h1></header>
+                <Navbar variant="dashboard" />
                 <section className="grid items-center gap-10 px-6 py-16 sm:px-12 md:grid-cols-2">
                     {/* Left side - Text + Button for Spotify Login */}
                     <div>

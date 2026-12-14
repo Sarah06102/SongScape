@@ -33,7 +33,8 @@ export const spotifyCallback = async (req: Request, res: Response) => {
             throw new Error('Spotify did not return an access token');
         }
 
-        res.send('Spotify access token receieved');
+        // Opens the dashboard after Spotify login
+        res.redirect('http://localhost:5173/dashboard');
     } catch (error) {
         console.error(error);
         res.status(502).send('Could not get Spotify access token.');

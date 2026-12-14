@@ -30,3 +30,17 @@ export const exchangeSpotifyCode = async (code: string) => {
 
     return response.json();
 }
+
+
+// Gets the user's top five tracks
+export const getTopTracks = async (accessToken: string) => {
+    const response = await fetch('https://api.spotify.com/v1/me/top/tracks?limit=5', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    if (!response.ok) {
+        throw new Error(`Spotify top tracks request failed (${response.status})`);
+    }
+
+    return response.json();
+}
