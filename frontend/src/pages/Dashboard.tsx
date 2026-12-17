@@ -1,6 +1,20 @@
 import React from 'react'
 import { HiMiniSignal } from 'react-icons/hi2'
 import Navbar from '../components/Navbar'
+import { useEffect, useState } from 'react'
+
+type Track = {
+    id: string
+    title: string
+    artist: string
+    cover: string
+}
+
+type Artist = {
+    id: string
+    name: string
+    image: string | null
+}
 
 const tracks = [
     { title: 'Come and See Me', artist: 'PARTYNEXTDOOR', cover: '/covers/pnd.jpeg' },
@@ -14,6 +28,31 @@ const artists = ['PARTYNEXTDOOR', 'Olivia Rodrigo', 'Mac DeMarco', 'SZA']
 const topTrack = tracks[0]
 
 const Dashboard = () => {
+    const [tracks, setTracks] = useState<{ id: string; title: string; artist: string; cover: string }[]>([])
+    const [error, setError] = useState('');
+
+    const [artists, setArtists] = useState<Artist[]>([]);
+    const [artistsError, setArtistsError] = useState('');
+
+    // Top tracks useEffect
+    useEffect(() => {
+        // Loads sample tracks from Express
+        fetch('/api/stats/top-tracks').then(response => {
+            if (!response.ok) throw new Error('Could not load top tracks.')
+                return response.json()
+        }). then(data => setTracks(data)).catch(() => setError('Could not load top tracks.'))
+    }, [])
+
+    // Top artists useEffect
+    useEffect(() => {
+        fetch('/api/stats/top-artists').then(response => {
+            if (!response.ok) throw new Error('Could not load top artists.')
+            return response.json()
+        }).then(data => setArtists(data)).catch(() => setArtistsError('Could not load top artists.'))
+    })
+
+    const topTrack = tracks[0]
+    
     return (
         <main className="min-h-dvh bg-[#32152F] p-8 text-[#FFF2E3]">
             <Navbar variant="dashboard" />
@@ -39,18 +78,19 @@ const Dashboard = () => {
                 </div>
 
                 {/* Top track */}
-                <div className="mt-4 flex flex-col gap-5 rounded-2xl bg-linear-to-r from-[#43203E] to-[#87522F] p-5 sm:flex-row sm:items-center">
-                    <img src={topTrack.cover} alt="" className="size-28 rounded-xl object-cover sm:size-40" />
+                {topTrack && (
+                    <div className="mt-4 flex flex-col gap-5 rounded-2xl bg-linear-to-r from-[#43203E] to-[#87522F] p-5 sm:flex-row sm:items-center">
+                        <img src={topTrack.cover} alt="" className="size-28 rounded-xl object-cover sm:size-40" />
 
-                    <div>
-                        <p className="text-sm text-[#D8BDD3]">Top track</p>
-                        <h2 className="mt-1 font-[Playfair] text-3xl font-bold sm:text-5xl">
-                            {topTrack.title}
-                        </h2>
-                        <p className="mt-2 text-[#FFF2E3]/80">{topTrack.artist}</p>
+                        <div>
+                            <p className="text-sm text-[#D8BDD3]">Top track</p>
+                            <h2 className="mt-1 font-[Playfair] text-3xl font-bold sm:text-5xl">
+                                {topTrack.title}
+                            </h2>
+                            <p className="mt-2 text-[#FFF2E3]/80">{topTrack.artist}</p>
+                        </div>
                     </div>
-                </div>
-
+                )}
                 <div className="mt-6 grid gap-8 border-t border-white/20 pt-5 md:grid-cols-2">
                     {/* Ranked tracks */}
                     <section>
@@ -73,11 +113,18 @@ const Dashboard = () => {
                     {/* Top artist tiles */}
                     <section>
                         <h2 className="font-[Playfair] text-3xl font-bold">Top artists</h2>
-
+                        {artistsError && <p role="alert">{artistsError}</p>}
+                        
                         <ul className="mt-3 grid grid-cols-2 gap-3">
                             {artists.map(artist => (
-                                <li key={artist} className="flex aspect-[3/2] items-end rounded-xl bg-[#4B2446] p-4 font-semibold">
-                                    {artist}
+                                <li key={artist.id} className="relative flex aspect-[3/2] items-end rounded-xl bg-[#4B2446] p-4 font-semibold">
+                                    {artist.image && (
+                                        <>
+                                            <img src={artist.image} alt="" className="absolute inset-0 size-full object-cover" />
+                                            <div className="absolute inset-0 bg-linear-to-t from-black/75 to-transparent" />
+                                        </>
+                                    )}
+                                    <span className="relative font-semibold">{artist.name}</span>
                                 </li>
                             ))}
                         </ul>

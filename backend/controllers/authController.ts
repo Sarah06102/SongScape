@@ -33,8 +33,27 @@ export const spotifyCallback = async (req: Request, res: Response) => {
             throw new Error('Spotify did not return an access token');
         }
 
+        // Creates a fresh session after sign-in
+        await new Promise<void>((resolve, reject) => {
+            req.session.regenerate(error => {
+                if (error) reject(error);
+                else resolve();
+            });
+        });
+
+        // Stores the Spotify token for the dashboard's stats requests
+        req.session.spotifyAccessToken = tokens.access_token;
+
+        // Saves the session before redirecting
+        await new Promise<void>((resolve, reject) => {
+            req.session.save(error => {
+                if (error) reject(error);
+                else resolve();
+            });
+        });
+        
         // Opens the dashboard after Spotify login
-        res.redirect('http://localhost:5173/dashboard');
+        res.redirect('http://127.0.0.1:5173/dashboard');
     } catch (error) {
         console.error(error);
         res.status(502).send('Could not get Spotify access token.');
