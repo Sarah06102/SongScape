@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import type {} from 'express-session';
 import { randomBytes } from 'node:crypto';
 import { exchangeSpotifyCode } from '../services/spotify';
 
@@ -87,7 +88,7 @@ export const spotifyLogin = (_req: Request, res: Response) => {
         client_id: clientId,
         redirect_uri: redirectUri,
         response_type: 'code',
-        scope: 'user-top-read user-read-currently-playing',
+        scope: 'user-top-read user-read-currently-playing user-read-recently-played',
         state,
     }).toString();
 
