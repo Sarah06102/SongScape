@@ -186,8 +186,14 @@ const Dashboard = () => {
                     {(nowPlaying ?? lastPlayed)?.cover && (
                         <img src={(nowPlaying ?? lastPlayed)?.cover} alt="" className="size-10 rounded-md object-cover" />
                     )}
-                    
-                    <HiMiniSignal aria-hidden="true" className="text-[#D8BDD3]" />
+                    {/* Animates the bars while a track is playing */}
+                    {nowPlaying && (
+                        <span aria-hidden="true" className="playback-bars text-[#D8BDD3]">
+                            <span />
+                            <span />
+                            <span />
+                        </span>
+                    )}
                     <span className="text-sm text-[#D8BDD3]">{nowPlaying ? 'Now playing' : lastPlayed ? 'Last played' : 'Spotify'}</span>
                     {nowPlaying || lastPlayed ? (
                         <>
