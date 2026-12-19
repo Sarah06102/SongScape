@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import NowPlaying from '../components/NowPlaying'
-import TimeRangePicker, { type TimeRange } from '../components/TimeRangePicker'
+import TimeRangePicker from '../components/TimeRangePicker'
+import ShareCard from '../components/ShareCard'
+import { timeRanges, type TimeRange } from '../timeRanges'
 import TopArtists from '../components/TopArtists'
 import TopTrackHero from '../components/TopTrackHero'
 import TopTracks from '../components/TopTracks'
@@ -168,7 +170,14 @@ const Dashboard = () => {
                 {/* Header text + tabs */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <h1 className="font-[Playfair] text-4xl font-bold">Your Rotation</h1>
-                    <TimeRangePicker value={timeRange} onChange={setTimeRange} />
+                    <div className="flex flex-wrap items-center gap-3">
+                        <ShareCard
+                            tracks={tracks}
+                            artists={artists}
+                            rangeLabel={timeRanges.find(range => range.value === timeRange)?.label ?? ''}
+                        />
+                        <TimeRangePicker value={timeRange} onChange={setTimeRange} />
+                    </div>
                 </div>
 
                 {/* Top track beside the turntable on wide screens, stacked on small ones */}
