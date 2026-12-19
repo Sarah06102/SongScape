@@ -137,4 +137,17 @@ export const refreshSpotifyToken = async (refreshToken: string) => {
     }
 
     return response.json();
-}
+};
+
+// Gets the signed-in user's Spotify profile
+export const getProfile = async (accessToken: string) => {
+    const response = await fetch('https://api.spotify.com/v1/me', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    if (!response.ok) {
+        throw new Error(`Spotify profile request failed (${response.status})`);
+    }
+
+    return response.json();
+};

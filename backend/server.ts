@@ -5,14 +5,6 @@ import cookieParser from 'cookie-parser';
 import statsRoutes from './routes/stats';
 import session from 'express-session';
 
-declare module 'express-session' {
-    interface SessionData {
-        spotifyAccessToken?: string;
-        spotifyTokenExpiresAt?: number; 
-        spotifyRefreshToken?: string;
-    }
-}
-
 dotenv.config();
 const app = express();
 

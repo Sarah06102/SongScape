@@ -21,8 +21,10 @@ const Dashboard = () => {
     const [nowPlayingMessage, setNowPlayingMessage] = useState('Checking Spotify...');
 
     const [lastPlayed, setLastPlayed] = useState<(Track & { playedAt: string }) | null>(null);
+    
+    const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
 
-    const navigate = useNavigate()
+    const navigate = useNavigate();
 
     // Top tracks useEffect
     useEffect(() => {
@@ -119,11 +121,23 @@ const Dashboard = () => {
         }
     }, [navigate]);
 
+    // Profile useEffect
+    useEffect(() => {
+        fetch('/api/auth/me').then(response => {
+            if (response.status === 401) {
+                navigate('/', { replace: true })
+                return
+            }
+            if (!response.ok) return
+            return response.json()
+        }).then(data => { if (data) setAvatarUrl(data.avatar) }).catch(() => {})
+    }, [navigate])
+
     const topTrack = tracks[0]
     
     return (
         <main className="min-h-dvh bg-[#32152F] p-8 text-[#FFF2E3]">
-            <Navbar variant="dashboard" />
+            <Navbar variant="dashboard" avatarUrl={avatarUrl ?? undefined} />
             <section>
                 {/* Header text + tabs */}
                 <div className="flex flex-wrap items-center justify-between gap-4">

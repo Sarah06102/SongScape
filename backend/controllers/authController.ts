@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import type {} from 'express-session';
 import { randomBytes } from 'node:crypto';
-import { exchangeSpotifyCode } from '../services/spotify';
+import { exchangeSpotifyCode, getProfile } from '../services/spotify';
 
 // Handles Spotify callback
 export const spotifyCallback = async (req: Request, res: Response) => {
@@ -111,4 +111,20 @@ export const logout = (req: Request, res: Response) => {
         res.clearCookie('connect.sid');
         res.status(204).end();
     });
+};
+
+// Returns the signed-in user's name and profile picture
+export const me = async (req: Request, res: Response) => {
+    try {
+        const profile = await getProfile(req.session.spotifyAccessToken!);
+
+        res.json({
+            id: profile.id,
+            name: profile.display_name ?? profile.id,
+            avatar: profile.images?.[0]?.url ?? null,
+        });
+    } catch (error) {
+        console.error('Profile failed:', error);
+        res.status(502).json({ message: 'Could not load your Spotify profile.' });
+    }
 };
