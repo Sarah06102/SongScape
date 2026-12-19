@@ -38,7 +38,7 @@ export default function NowPlaying({ nowPlaying, lastPlayed, message }: NowPlayi
     return (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#FFF2E3]/20 bg-white/5 px-4 py-2">
             {track?.cover && (
-                <img src={track.cover} alt="" className="size-10 rounded-md object-cover" />
+                <img src={track.cover} alt="" className="size-10 shrink-0 rounded-md object-cover" />
             )}
             {/* Animates the bars while a track is playing */}
             {nowPlaying && (

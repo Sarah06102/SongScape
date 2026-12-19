@@ -136,9 +136,9 @@ const Dashboard = () => {
     const topTrack = tracks[0]
     
     return (
-        <main className="min-h-dvh bg-[#32152F] p-8 text-[#FFF2E3]">
+        <main className="min-h-dvh bg-[#32152F] pb-12 text-[#FFF2E3]">
             <Navbar variant="dashboard" avatarUrl={avatarUrl ?? undefined} />
-            <section>
+            <section className="px-6 pt-8 sm:px-12">
                 {/* Header text + tabs */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <h1 className="font-[Playfair] text-4xl font-bold">Your Rotation</h1>
@@ -150,7 +150,8 @@ const Dashboard = () => {
                 {topTrack && <TopTrackHero track={topTrack} />}
 
                 <div className="mt-6 grid gap-8 border-t border-white/20 pt-5 md:grid-cols-2">
-                    <TopTracks tracks={tracks} error={tracksError} />
+                    {/* The hero already shows #1, so the list starts at #2 */}
+                    <TopTracks tracks={tracks.slice(1)} startRank={2} error={tracksError} />
                     <TopArtists artists={artists} error={artistsError} />
                 </div>
             </section>

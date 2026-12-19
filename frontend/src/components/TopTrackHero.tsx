@@ -8,7 +8,7 @@ type TopTrackHeroProps = {
 export default function TopTrackHero({ track }: TopTrackHeroProps) {
     return (
         <div className="mt-4 flex flex-col gap-5 rounded-2xl bg-linear-to-r from-[#43203E] to-[#87522F] p-5 sm:flex-row sm:items-center">
-            <img src={track.cover} alt="" className="size-28 rounded-xl object-cover sm:size-40" />
+            <img src={track.cover} alt="" className="size-28 shrink-0 rounded-xl object-cover sm:size-40" />
 
             <div>
                 <p className="text-sm text-[#D8BDD3]">Top track</p>
