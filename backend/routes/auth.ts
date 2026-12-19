@@ -1,5 +1,5 @@
 // Sends browser to Spotify for login, handles callback, finds/creates user, starts Songscape session, and handles logout
-import { spotifyCallback, spotifyLogin } from "../controllers/authController";
+import { logout, spotifyCallback, spotifyLogin } from "../controllers/authController";
 import { Router } from "express";
 
 // Creates auth router
@@ -10,5 +10,8 @@ router.get('/callback', spotifyCallback);
 
 // Registers the Spotify login route
 router.get('/login', spotifyLogin);
+
+// Regists the Spotify logout route
+router.post('/logout', logout);
 
 export default router;

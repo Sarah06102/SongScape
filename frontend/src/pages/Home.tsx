@@ -48,7 +48,7 @@ const Home = () => {
     return (
         <div className="bg-[#32152F] min-h-screen overflow-x-hidden">
             <main className="min-h-dvh bg-[radial-gradient(ellipse_at_75%_45%,#5C2750_0%,#32152F_70%)]">
-                <Navbar variant="dashboard" />
+                <Navbar variant="home" />
                 <section className="grid items-center gap-10 px-6 py-16 sm:px-12 md:grid-cols-2">
                     {/* Left side - Text + Button for Spotify Login */}
                     <div>

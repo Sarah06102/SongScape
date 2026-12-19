@@ -97,3 +97,18 @@ export const spotifyLogin = (_req: Request, res: Response) => {
     // Sends browser to Spotify
     res.redirect(url.toString());
 };
+
+// Ends the Songscape session
+export const logout = (req: Request, res: Response) => {
+    req.session.destroy(error => {
+        if (error) {
+            console.error('Logout failed:', error);
+            res.status(500).json({ message: 'Could not log out.' });
+            return;
+        }
+
+        // Removes the session cookie from the browser
+        res.clearCookie('connect.sid');
+        res.status(204).end();
+    });
+};
