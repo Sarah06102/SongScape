@@ -11,7 +11,7 @@ router.get('/callback', spotifyCallback);
 // Registers the Spotify login route
 router.get('/login', spotifyLogin);
 
-// Regists the Spotify logout route
+// Registers the Spotify logout route
 router.post('/logout', logout);
 
 export default router;
