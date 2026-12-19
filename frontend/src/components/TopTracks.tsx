@@ -1,4 +1,5 @@
 import type { Track } from '../types'
+import { PlayableCover, PlayableRow } from './PlayableRow'
 
 type TopTracksProps = {
     tracks: Track[]
@@ -16,14 +17,16 @@ export default function TopTracks({ tracks, startRank = 1, error }: TopTracksPro
 
             <ol className="mt-3 divide-y divide-white/15">
                 {tracks.map((track, index) => (
-                    <li key={track.id} className="flex items-center gap-4 py-3">
-                        <span className="w-5 text-sm text-[#D8BDD3]">{index + startRank}</span>
-                        <img src={track.cover} alt="" className="size-12 shrink-0 rounded-md object-cover" />
-                        {/* min-w-0 lets long titles truncate instead of squeezing the cover */}
-                        <div className="min-w-0">
-                            <p className="truncate font-semibold" title={track.title}>{track.title}</p>
-                            <p className="truncate text-sm text-[#D8BDD3]">{track.artist}</p>
-                        </div>
+                    <li key={track.id}>
+                        <PlayableRow track={track} className="gap-4 py-3">
+                            <span className="w-5 shrink-0 text-sm text-[#D8BDD3]">{index + startRank}</span>
+                            <PlayableCover src={track.cover} className="size-12" />
+                            {/* min-w-0 lets long titles truncate instead of squeezing the cover */}
+                            <div className="min-w-0">
+                                <p className="truncate font-semibold" title={track.title}>{track.title}</p>
+                                <p className="truncate text-sm text-[#D8BDD3]">{track.artist}</p>
+                            </div>
+                        </PlayableRow>
                     </li>
                 ))}
             </ol>

@@ -18,3 +18,12 @@ export type RotationShifts = {
     staples: Track[]
     fellOff: Track[]
 }
+
+// How old the music in the user's top 50 is
+export type Eras = {
+    trackCount: number
+    averageYear: number | null
+    oldest: (Track & { year: number }) | null
+    newest: (Track & { year: number }) | null
+    decades: { decade: number; count: number }[]
+}

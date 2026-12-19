@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import NowPlaying from '../components/NowPlaying'
@@ -9,7 +9,10 @@ import TopArtists from '../components/TopArtists'
 import TopTrackHero from '../components/TopTrackHero'
 import TopTracks from '../components/TopTracks'
 import RotationShifts from '../components/RotationShifts'
-import type { Artist, RotationShifts as Shifts, Track } from '../types'
+import EraStats from '../components/EraStats'
+import MiniPlayer from '../components/MiniPlayer'
+import { PlayerContext } from '../context/player'
+import type { Artist, Eras, RotationShifts as Shifts, Track } from '../types'
 import { useCoverColor } from '../hooks/useCoverColor'
 
 const Dashboard = () => {
@@ -30,6 +33,13 @@ const Dashboard = () => {
 
     const [shifts, setShifts] = useState<Shifts | null>(null)
     const [shiftsError, setShiftsError] = useState('')
+
+    // Track open in the mini player
+    const [playing, setPlaying] = useState<Track | null>(null)
+    const player = useMemo(() => ({ current: playing, play: setPlaying }), [playing])
+
+    const [eras, setEras] = useState<Eras | null>(null)
+    const [erasError, setErasError] = useState('')
 
     const navigate = useNavigate();
 
@@ -140,6 +150,18 @@ const Dashboard = () => {
         }).then(data => { if (data) setAvatarUrl(data.avatar) }).catch(() => {})
     }, [navigate])
 
+    // Eras useEffect (follows the selected time range)
+    useEffect(() => {
+        fetch(`/api/stats/eras?time_range=${timeRange}`).then(response => {
+            if (response.status === 401) {
+                navigate('/', { replace: true })
+                return
+            }
+            if (!response.ok) throw new Error('Could not load eras.')
+            return response.json()
+        }).then(data => { if (data) setEras(data) }).catch(() => setErasError('Could not work out your eras.'))
+    }, [timeRange, navigate])
+
     // Rotation shifts useEffect (compares all three ranges, so it loads once)
     useEffect(() => {
         fetch('/api/stats/rotation-shifts').then(response => {
@@ -153,48 +175,55 @@ const Dashboard = () => {
     }, [navigate])
 
     const topTrack = tracks[0]
+    const rangeLabel = timeRanges.find(range => range.value === timeRange)?.label ?? ''
 
     // Tints the page with the cover of what's playing, or the top track when nothing is
     const glowColor = useCoverColor((nowPlaying ?? lastPlayed)?.cover ?? topTrack?.cover) ?? '#5C2750'
     
     return (
-        <main className="relative isolate min-h-dvh overflow-hidden bg-[#32152F] pb-12 text-[#FFF2E3]">
-            {/* Soft glow behind the page that fades to the current song's colors */}
-            <span
-                aria-hidden="true"
-                className="glow-breathe pointer-events-none absolute -top-40 left-1/2 -z-10 h-[36rem] w-[60rem] max-w-[140%] -translate-x-1/2 rounded-full opacity-35 blur-[120px] motion-safe:transition-colors motion-safe:duration-[1500ms]"
-                style={{ backgroundColor: glowColor }}
-            />
-            <Navbar variant="dashboard" avatarUrl={avatarUrl ?? undefined} />
-            <section className="px-6 pt-8 sm:px-12">
-                {/* Header text + tabs */}
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                    <h1 className="font-[Playfair] text-4xl font-bold">Your Rotation</h1>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <ShareCard
-                            tracks={tracks}
-                            artists={artists}
-                            rangeLabel={timeRanges.find(range => range.value === timeRange)?.label ?? ''}
-                        />
-                        <TimeRangePicker value={timeRange} onChange={setTimeRange} />
+        <PlayerContext.Provider value={player}>
+            {/* Extra bottom space when the player is open so it doesn't cover the last section */}
+            <main className={`relative isolate min-h-dvh overflow-hidden bg-[#32152F] text-[#FFF2E3] ${playing ? 'pb-52' : 'pb-12'}`}>
+                {/* Soft glow behind the page that fades to the current song's colors */}
+                <span
+                    aria-hidden="true"
+                    className="glow-breathe pointer-events-none absolute -top-40 left-1/2 -z-10 h-[36rem] w-[60rem] max-w-[140%] -translate-x-1/2 rounded-full opacity-35 blur-[120px] motion-safe:transition-colors motion-safe:duration-[1500ms]"
+                    style={{ backgroundColor: glowColor }}
+                />
+                <Navbar variant="dashboard" avatarUrl={avatarUrl ?? undefined} />
+                <section className="px-6 pt-8 sm:px-12">
+                    {/* Header text + tabs */}
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <h1 className="font-[Playfair] text-4xl font-bold">Your Rotation</h1>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <ShareCard
+                                tracks={tracks}
+                                artists={artists}
+                                rangeLabel={rangeLabel}
+                            />
+                            <TimeRangePicker value={timeRange} onChange={setTimeRange} />
+                        </div>
                     </div>
-                </div>
 
-                {/* Top track beside the turntable on wide screens, stacked on small ones */}
-                <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                    {topTrack && <TopTrackHero track={topTrack} />}
-                    <NowPlaying nowPlaying={nowPlaying} lastPlayed={lastPlayed} message={nowPlayingMessage} />
-                </div>
+                    {/* Top track beside the turntable on wide screens, stacked on small ones */}
+                    <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                        {topTrack && <TopTrackHero track={topTrack} />}
+                        <NowPlaying nowPlaying={nowPlaying} lastPlayed={lastPlayed} message={nowPlayingMessage} />
+                    </div>
 
-                <div className="mt-6 grid gap-8 border-t border-white/20 pt-5 md:grid-cols-2">
-                    {/* The hero already shows #1, so the list starts at #2 */}
-                    <TopTracks tracks={tracks.slice(1)} startRank={2} error={tracksError} />
-                    <TopArtists artists={artists} error={artistsError} />
-                </div>
+                    <div className="mt-6 grid gap-8 border-t border-white/20 pt-5 md:grid-cols-2">
+                        {/* The hero already shows #1, so the list starts at #2 */}
+                        <TopTracks tracks={tracks.slice(1)} startRank={2} error={tracksError} />
+                        <TopArtists artists={artists} error={artistsError} />
+                    </div>
 
-                <RotationShifts shifts={shifts} error={shiftsError} />
-            </section>
-        </main>
+                    <EraStats eras={eras} rangeLabel={rangeLabel} error={erasError} />
+
+                    <RotationShifts shifts={shifts} error={shiftsError} />
+                </section>
+            </main>
+            {playing && <MiniPlayer track={playing} onClose={() => setPlaying(null)} />}
+        </PlayerContext.Provider>
     )
 }
 

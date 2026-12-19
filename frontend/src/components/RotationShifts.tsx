@@ -1,4 +1,5 @@
 import type { RotationShifts as Shifts, Track } from '../types'
+import { PlayableCover, PlayableRow } from './PlayableRow'
 
 type RotationShiftsProps = {
     shifts: Shifts | null
@@ -23,14 +24,16 @@ const Group = ({ title, description, accent, tracks, emptyMessage }: GroupProps)
         <p className="mt-1 text-sm text-[#D8BDD3]/80">{description}</p>
 
         {tracks.length > 0 ? (
-            <ol className="mt-4 space-y-3">
+            <ol className="mt-4 space-y-1">
                 {tracks.map(track => (
-                    <li key={track.id} className="flex items-center gap-3">
-                        <img src={track.cover} alt="" className="size-10 shrink-0 rounded-md object-cover" />
-                        <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold" title={track.title}>{track.title}</p>
-                            <p className="truncate text-sm text-[#D8BDD3]">{track.artist}</p>
-                        </div>
+                    <li key={track.id}>
+                        <PlayableRow track={track} className="gap-3 py-1">
+                            <PlayableCover src={track.cover} className="size-10" />
+                            <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold" title={track.title}>{track.title}</p>
+                                <p className="truncate text-sm text-[#D8BDD3]">{track.artist}</p>
+                            </div>
+                        </PlayableRow>
                     </li>
                 ))}
             </ol>

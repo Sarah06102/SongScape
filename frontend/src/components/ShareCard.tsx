@@ -66,7 +66,7 @@ export default function ShareCard({ tracks, artists, rangeLabel }: ShareCardProp
                 disabled={tracks.length === 0 || making}
                 className="cursor-pointer rounded-xl border border-[#FFF2E3]/25 px-4 py-2 text-sm transition-colors duration-200 hover:bg-white/10 disabled:cursor-default disabled:opacity-50"
             >
-                {making ? 'Making card…' : 'Share card'}
+                {making ? 'Making card…' : 'Share Stats'}
             </button>
             {error && <p role="alert" className="text-sm text-[#D8BDD3]">{error}</p>}
 

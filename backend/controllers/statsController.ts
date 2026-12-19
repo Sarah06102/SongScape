@@ -135,7 +135,7 @@ type SpotifyTrack = {
     id: string;
     name: string;
     artists: { name: string }[];
-    album: { images: { url: string }[] };
+    album: { images: { url: string }[]; release_date?: string };
 };
 
 // How many tracks each group shows
@@ -193,5 +193,66 @@ export const rotationShifts = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('Rotation shifts failed:', error);
         res.status(502).json({ message: 'Could not compare your listening over time.' });
+    }
+};
+
+
+// Reads ?time_range= and returns it, or null if Spotify doesn't support it
+const readTimeRange = (req: Request) => {
+    const timeRange = req.query.time_range ?? 'short_term';
+    return timeRange === 'short_term' || timeRange === 'medium_term' || timeRange === 'long_term'
+        ? timeRange
+        : null;
+};
+
+// Works out how old the music in your top 50 is: average year, oldest, newest, and songs per decade
+export const eras = async (req: Request, res: Response) => {
+    const token = req.session.spotifyAccessToken!;
+    const timeRange = readTimeRange(req);
+
+    if (!timeRange) {
+        res.status(400).json({ message: 'Invalid time range.' });
+        return;
+    }
+
+    try {
+        const { items } = await getTopTracks(token, timeRange, 50);
+
+        // Release dates look like "1993", "1993-08", or "1993-08-23", so the year is the first 4 characters
+        const dated = (items as SpotifyTrack[])
+            .map(track => ({ track, year: Number(track.album.release_date?.slice(0, 4)) }))
+            .filter(({ year }) => Number.isInteger(year) && year > 1900);
+
+        if (dated.length === 0) {
+            res.json({ trackCount: 0, averageYear: null, oldest: null, newest: null, decades: [] });
+            return;
+        }
+
+        const averageYear = Math.round(dated.reduce((sum, { year }) => sum + year, 0) / dated.length);
+
+        // Keeps the higher-ranked song when two share the same year
+        const oldest = dated.reduce((a, b) => (b.year < a.year ? b : a));
+        const newest = dated.reduce((a, b) => (b.year > a.year ? b : a));
+
+        // Counts songs per decade, oldest decade first
+        const decadeCounts = new Map<number, number>();
+        for (const { year } of dated) {
+            const decade = Math.floor(year / 10) * 10;
+            decadeCounts.set(decade, (decadeCounts.get(decade) ?? 0) + 1);
+        }
+        const decades = [...decadeCounts.entries()]
+            .sort(([a], [b]) => a - b)
+            .map(([decade, count]) => ({ decade, count }));
+
+        res.json({
+            trackCount: dated.length,
+            averageYear,
+            oldest: { ...toTrack(oldest.track), year: oldest.year },
+            newest: { ...toTrack(newest.track), year: newest.year },
+            decades,
+        });
+    } catch (error) {
+        console.error('Eras failed:', error);
+        res.status(502).json({ message: 'Could not work out your eras.' });
     }
 };
