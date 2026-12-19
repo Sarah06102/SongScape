@@ -1,6 +1,6 @@
 // Fetches a user's top tracks, top artists, recent plays
 import { Router } from "express";
-import { currentlyPlaying, topArtists, topTracks } from "../controllers/statsController";
+import { currentlyPlaying, lastPlayed, topArtists, topTracks } from "../controllers/statsController";
 
 const router = Router();
 
@@ -12,5 +12,8 @@ router.get('/top-artists', topArtists);
 
 // Returns the current track the user is playing on Spotify
 router.get('/currently-playing', currentlyPlaying);
+
+// Returns the user's last played track on Spotify
+router.get('/last-played', lastPlayed);
 
 export default router;

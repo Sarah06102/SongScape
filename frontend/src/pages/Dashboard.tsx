@@ -36,6 +36,20 @@ const timeRanges = [
 
 type TimeRange = (typeof timeRanges)[number]['value']
 
+const formatPlayedAgo = (playedAt: string) => {
+    const minutes = Math.floor((Date.now() - Date.parse(playedAt)) / 60_000)
+
+    if (!Number.isFinite(minutes)) return ''
+    if (minutes < 1) return 'just now'
+    if (minutes < 60) return `${minutes} min${minutes === 1 ? '' : 's'} ago`
+
+    const hours = Math.floor(minutes / 60)
+    if (hours < 24) return `${hours} hr${hours === 1 ? '' : 's'} ago`
+
+    const days = Math.floor(hours / 24)
+    return `${days} day${days === 1 ? '' : 's'} ago`
+}
+
 const Dashboard = () => {
     const [tracks, setTracks] = useState<{ id: string; title: string; artist: string; cover: string }[]>([])
     const [error, setError] = useState('');
@@ -47,6 +61,10 @@ const Dashboard = () => {
 
     const [nowPlaying, setNowPlaying] = useState<Track | null>(null);
     const [nowPlayingMessage, setNowPlayingMessage] = useState('Checking Spotify...');
+
+    const [lastPlayed, setLastPlayed] = useState<(Track & { playedAt: string }) | null>(null);
+
+    const [, refreshPlayedTime] = useState(0);
 
     // Top tracks useEffect
     useEffect(() => {
@@ -69,6 +87,8 @@ const Dashboard = () => {
     useEffect(() => {
         let active = true
         let timer: number | undefined
+        let checkedIdleHistory = false
+        let lastObservedTrack: Track | null = null
 
         const loadNowPlaying = async() => {
             try {
@@ -80,6 +100,33 @@ const Dashboard = () => {
 
                 setNowPlaying(track)
                 setNowPlayingMessage('Nothing playing right now.')
+
+                // Fetches listening history once playback is idle
+                if (track) {
+                    lastObservedTrack = track
+                    checkedIdleHistory = false
+                    setLastPlayed(null)
+                } else if (!checkedIdleHistory) {
+                    checkedIdleHistory = true
+
+                    if (lastObservedTrack) {
+                        setLastPlayed({
+                            ...lastObservedTrack,
+                            playedAt: new Date().toISOString(),
+                        })
+                    } else {
+                        try {
+                            const historyResponse = await fetch('/api/stats/last-played')
+                            if (historyResponse.ok) {
+                                const history = await historyResponse.json()
+                                if (active) setLastPlayed(history.track)
+                            }
+                        } catch {
+                            // Keeps checking current playback if history request fails
+                        }
+                    }
+                }
+                if (!active) return
 
                 // Schedules next check after current request finishes
                 timer = window.setTimeout(loadNowPlaying, 3_000)
@@ -101,6 +148,14 @@ const Dashboard = () => {
         }
     }, []);
 
+    // Updates the Last played timestamp every minute
+    useEffect(() => {
+        if (!lastPlayed) return
+    
+        const timer = window.setInterval(() => refreshPlayedTime(count => count + 1), 60_000)
+        return () => window.clearInterval(timer)
+    }, [lastPlayed])
+
     const topTrack = tracks[0]
     
     return (
@@ -118,28 +173,31 @@ const Dashboard = () => {
                                 onClick={() => setTimeRange(value)}
                                 aria-pressed={timeRange === value}
                                 className={`cursor-pointer px-4 py-2 text-sm transition-colors duration-200 ${
-                                    timeRange === value
-                                        ? 'bg-[#FFF2E3] text-[#32152F]'
-                                        : 'hover:bg-white/10'
-                                }`}
-                            >
+                                    timeRange === value ? 'bg-[#FFF2E3] text-[#32152F]' : 'hover:bg-white/10'
+                                }`}>
                                 {label}
                             </button>
                         ))}
                     </div>
                 </div>
+                
                 {/* Currently playing */}
                 <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#FFF2E3]/20 bg-white/5 px-4 py-2">
-                    {nowPlaying?.cover && (
-                        <img src={nowPlaying.cover} alt="" className="size-10 rounded-md object-cover" />
+                    {(nowPlaying ?? lastPlayed)?.cover && (
+                        <img src={(nowPlaying ?? lastPlayed)?.cover} alt="" className="size-10 rounded-md object-cover" />
                     )}
                     
                     <HiMiniSignal aria-hidden="true" className="text-[#D8BDD3]" />
-                    <span className="text-sm text-[#D8BDD3]">Now playing</span>
-                    {nowPlaying ? (
+                    <span className="text-sm text-[#D8BDD3]">{nowPlaying ? 'Now playing' : lastPlayed ? 'Last played' : 'Spotify'}</span>
+                    {nowPlaying || lastPlayed ? (
                         <>
-                            <span className="font-semibold">{nowPlaying.title}</span>
-                            <span className="text-sm text-[#D8BDD3]">{nowPlaying.artist}</span>
+                            <span className="font-semibold">{(nowPlaying ?? lastPlayed)?.title}</span>
+                            <span className="text-sm text-[#D8BDD3]">{(nowPlaying ?? lastPlayed)?.artist}</span>
+                            {!nowPlaying && lastPlayed && (
+                                <time dateTime={lastPlayed.playedAt} className="text-sm text-[#D8BDD3]">
+                                    {formatPlayedAgo(lastPlayed.playedAt)}
+                                </time>
+                            )}
                         </>
                     ) : (
                         <span className="text-sm text-[#D8BDD3]">{nowPlayingMessage}</span>

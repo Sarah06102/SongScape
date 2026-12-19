@@ -90,3 +90,21 @@ export const getCurrentlyPlaying = async (accessToken: string) => {
 
     return response.json();
 };
+
+// Gets last track played by the user
+export const getLastPlayed = async (accessToken: string) => {
+    const response = await fetch(
+        'https://api.spotify.com/v1/me/player/recently-played?limit=1',
+        {
+            headers: { Authorization: `Bearer ${accessToken}` },
+        },
+    );
+
+    if (!response.ok) {
+        throw new Error(`Spotify recently played request failed (${response.status})`);
+    }
+
+    // Returns track and the timestamp, or null if the history is empty
+    const { items } = await response.json();
+    return items[0] ?? null;
+};
