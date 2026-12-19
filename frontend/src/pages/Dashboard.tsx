@@ -67,13 +67,38 @@ const Dashboard = () => {
 
     // Currently playing useEffect
     useEffect(() => {
-        fetch('/api/stats/currently-playing').then(response => {
-            if (!response.ok) throw new Error('Could not load playback.')
-            return response.json();
-        }).then(({ track }) => {
-            setNowPlaying(track)
-            setNowPlayingMessage('Nothing playing right now.')
-        }).catch(() => setNowPlayingMessage('Could not load playback.'))
+        let active = true
+        let timer: number | undefined
+
+        const loadNowPlaying = async() => {
+            try {
+                const response = await fetch('/api/stats/currently-playing')
+                if (!response.ok) throw new Error('Could not load playback.')
+
+                const { track } = await response.json()
+                if (!active) return
+
+                setNowPlaying(track)
+                setNowPlayingMessage('Nothing playing right now.')
+
+                // Schedules next check after current request finishes
+                timer = window.setTimeout(loadNowPlaying, 3_000)
+            } catch {
+                if (!active) return
+
+                // Stops polling after an error to avoid repeated requests
+                setNowPlaying(null)
+                setNowPlayingMessage('Could not load playback. Refresh to try again.')
+            }
+        }
+
+        void loadNowPlaying()
+
+        // Stops polling when you leave dashboard
+        return() => {
+            active = false
+            window.clearTimeout(timer)
+        }
     }, []);
 
     const topTrack = tracks[0]
