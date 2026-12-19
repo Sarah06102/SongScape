@@ -11,3 +11,10 @@ export type Artist = {
     name: string
     image: string | null
 }
+
+// How the user's listening has changed between time ranges
+export type RotationShifts = {
+    newObsessions: Track[]
+    staples: Track[]
+    fellOff: Track[]
+}

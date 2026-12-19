@@ -127,3 +127,23 @@
       animation: none;
   }
 }
+
+/* Dashboard turntable: stops the record and lifts the arm when nothing is playing */
+.vinyl-disc.is-paused {
+  animation-play-state: paused;
+}
+
+.tonearm-dash {
+  transform-box: view-box;
+  transform-origin: 98px 4px;
+}
+
+.tonearm-dash.is-lifted {
+  rotate: -28deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tonearm-dash {
+    transition: rotate 900ms ease-in-out;
+  }
+}

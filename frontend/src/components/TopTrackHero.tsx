@@ -1,4 +1,5 @@
 import type { Track } from '../types'
+import { useCoverColor } from '../hooks/useCoverColor'
 
 type TopTrackHeroProps = {
     track: Track
@@ -6,8 +7,14 @@ type TopTrackHeroProps = {
 
 // Big banner for the #1 track in the selected time range
 export default function TopTrackHero({ track }: TopTrackHeroProps) {
+    // Fades the banner from purple into the cover's own color
+    const coverColor = useCoverColor(track.cover) ?? '#87522F'
+
     return (
-        <div className="mt-4 flex flex-col gap-5 rounded-2xl bg-linear-to-r from-[#43203E] to-[#87522F] p-5 sm:flex-row sm:items-center">
+        <div
+            className="flex flex-col gap-5 rounded-2xl p-5 sm:flex-row sm:items-center"
+            style={{ backgroundImage: `linear-gradient(to right, #43203E, color-mix(in srgb, ${coverColor} 70%, #43203E))` }}
+        >
             <img src={track.cover} alt="" className="size-28 shrink-0 rounded-xl object-cover sm:size-40" />
 
             <div>

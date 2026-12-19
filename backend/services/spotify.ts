@@ -34,10 +34,10 @@ export const exchangeSpotifyCode = async (code: string) => {
 // Lists the time ranges Spotify accepts
 export type TimeRange = 'short_term' | 'medium_term' | 'long_term';
 
-// Gets the user's top five tracks
-export const getTopTracks = async (accessToken: string, timeRange: TimeRange = 'short_term') => {
+// Gets the user's top tracks (five by default, up to 50)
+export const getTopTracks = async (accessToken: string, timeRange: TimeRange = 'short_term', limit = 5) => {
     const response = await fetch(
-        `https://api.spotify.com/v1/me/top/tracks?limit=5&time_range=${timeRange}`, 
+        `https://api.spotify.com/v1/me/top/tracks?limit=${limit}&time_range=${timeRange}`, 
         {
             headers: { Authorization: `Bearer ${accessToken}` },
         }

@@ -34,34 +34,64 @@ export default function NowPlaying({ nowPlaying, lastPlayed, message }: NowPlayi
     }, [lastPlayed])
 
     const track = nowPlaying ?? lastPlayed
+    const isPlaying = Boolean(nowPlaying)
 
     return (
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#FFF2E3]/20 bg-white/5 px-4 py-2">
-            {track?.cover && (
-                <img src={track.cover} alt="" className="size-10 shrink-0 rounded-md object-cover" />
-            )}
-            {/* Animates the bars while a track is playing */}
-            {nowPlaying && (
-                <span aria-hidden="true" className="playback-bars text-[#D8BDD3]">
-                    <span />
-                    <span />
-                    <span />
-                </span>
-            )}
-            <span className="text-sm text-[#D8BDD3]">{nowPlaying ? 'Now playing' : lastPlayed ? 'Last played' : 'Spotify'}</span>
-            {track ? (
-                <>
-                    <span className="font-semibold">{track.title}</span>
-                    <span className="text-sm text-[#D8BDD3]">{track.artist}</span>
-                    {!nowPlaying && lastPlayed && (
-                        <time dateTime={lastPlayed.playedAt} className="text-sm text-[#D8BDD3]">
-                            {formatPlayedAgo(lastPlayed.playedAt)}
-                        </time>
+        <section className="flex items-center gap-6 rounded-2xl border border-[#FFF2E3]/15 bg-white/5 p-6 lg:col-start-2">
+            {/* Turntable: the record spins while music plays, and the tonearm lifts when it stops */}
+            <div aria-hidden="true" className="relative aspect-square w-28 shrink-0 sm:w-32">
+                <div className={`vinyl-disc relative size-full rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.5)] ${isPlaying ? '' : 'is-paused'}`}>
+                    {track?.cover ? (
+                        // Re-mounts on each new song so the label fades in
+                        <img key={track.id} src={track.cover} alt="" className="cover-fade absolute inset-[33%] size-[34%] rounded-full object-cover" />
+                    ) : (
+                        <span className="absolute inset-[33%] rounded-full bg-[#4B2446]" />
                     )}
-                </>
-            ) : (
-                <span className="text-sm text-[#D8BDD3]">{message}</span>
-            )}
-        </div>
+                    <span className="absolute inset-[48.5%] rounded-full bg-[#1a0d18]" />
+                </div>
+                {/* Light reflection that stays still while the grooves spin */}
+                <span className="vinyl-sheen absolute inset-0 rounded-full" />
+
+                <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 overflow-visible">
+                    <g className={`tonearm-dash ${isPlaying ? '' : 'is-lifted'}`}>
+                        <rect x="100" y="-9" width="6" height="8" rx="1.5" fill="#B9A9B6" transform="rotate(20 103 -5)" />
+                        <path d="M98 4 L90 36 L85 50" fill="none" stroke="#E9DCE6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                        <rect x="82.5" y="48" width="5" height="8" rx="1" fill="#E9DCE6" transform="rotate(18 85 52)" />
+                    </g>
+                    <circle cx="98" cy="4" r="5.5" fill="#2A1427" stroke="#E9DCE6" strokeWidth="1" />
+                    <circle cx="98" cy="4" r="2" fill="#E9DCE6" />
+                </svg>
+            </div>
+
+            <div className="min-w-0">
+                <p className="flex items-center gap-2 text-sm text-[#D8BDD3]">
+                    {/* Animates the bars while a track is playing */}
+                    {isPlaying && (
+                        <span aria-hidden="true" className="playback-bars">
+                            <span />
+                            <span />
+                            <span />
+                        </span>
+                    )}
+                    {isPlaying ? 'Now playing' : lastPlayed ? 'Last played' : 'Spotify'}
+                </p>
+
+                {track ? (
+                    <>
+                        <h2 className="mt-1 line-clamp-2 font-[Playfair] text-2xl font-bold" title={track.title}>
+                            {track.title}
+                        </h2>
+                        <p className="mt-1 truncate text-[#D8BDD3]">{track.artist}</p>
+                        {!nowPlaying && lastPlayed && (
+                            <time dateTime={lastPlayed.playedAt} className="mt-1 block text-sm text-[#D8BDD3]/70">
+                                {formatPlayedAgo(lastPlayed.playedAt)}
+                            </time>
+                        )}
+                    </>
+                ) : (
+                    <p className="mt-1 text-[#D8BDD3]">{message}</p>
+                )}
+            </div>
+        </section>
     )
 }

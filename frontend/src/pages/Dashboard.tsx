@@ -6,7 +6,9 @@ import TimeRangePicker, { type TimeRange } from '../components/TimeRangePicker'
 import TopArtists from '../components/TopArtists'
 import TopTrackHero from '../components/TopTrackHero'
 import TopTracks from '../components/TopTracks'
-import type { Artist, Track } from '../types'
+import RotationShifts from '../components/RotationShifts'
+import type { Artist, RotationShifts as Shifts, Track } from '../types'
+import { useCoverColor } from '../hooks/useCoverColor'
 
 const Dashboard = () => {
     const [tracks, setTracks] = useState<Track[]>([])
@@ -23,6 +25,9 @@ const Dashboard = () => {
     const [lastPlayed, setLastPlayed] = useState<(Track & { playedAt: string }) | null>(null);
     
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+
+    const [shifts, setShifts] = useState<Shifts | null>(null)
+    const [shiftsError, setShiftsError] = useState('')
 
     const navigate = useNavigate();
 
@@ -133,10 +138,31 @@ const Dashboard = () => {
         }).then(data => { if (data) setAvatarUrl(data.avatar) }).catch(() => {})
     }, [navigate])
 
+    // Rotation shifts useEffect (compares all three ranges, so it loads once)
+    useEffect(() => {
+        fetch('/api/stats/rotation-shifts').then(response => {
+            if (response.status === 401) {
+                navigate('/', { replace: true })
+                return
+            }
+            if (!response.ok) throw new Error('Could not compare your listening.')
+            return response.json()
+        }).then(data => { if (data) setShifts(data) }).catch(() => setShiftsError('Could not compare your listening over time.'))
+    }, [navigate])
+
     const topTrack = tracks[0]
+
+    // Tints the page with the cover of what's playing, or the top track when nothing is
+    const glowColor = useCoverColor((nowPlaying ?? lastPlayed)?.cover ?? topTrack?.cover) ?? '#5C2750'
     
     return (
-        <main className="min-h-dvh bg-[#32152F] pb-12 text-[#FFF2E3]">
+        <main className="relative isolate min-h-dvh overflow-hidden bg-[#32152F] pb-12 text-[#FFF2E3]">
+            {/* Soft glow behind the page that fades to the current song's colors */}
+            <span
+                aria-hidden="true"
+                className="glow-breathe pointer-events-none absolute -top-40 left-1/2 -z-10 h-[36rem] w-[60rem] max-w-[140%] -translate-x-1/2 rounded-full opacity-35 blur-[120px] motion-safe:transition-colors motion-safe:duration-[1500ms]"
+                style={{ backgroundColor: glowColor }}
+            />
             <Navbar variant="dashboard" avatarUrl={avatarUrl ?? undefined} />
             <section className="px-6 pt-8 sm:px-12">
                 {/* Header text + tabs */}
@@ -145,15 +171,19 @@ const Dashboard = () => {
                     <TimeRangePicker value={timeRange} onChange={setTimeRange} />
                 </div>
 
-                <NowPlaying nowPlaying={nowPlaying} lastPlayed={lastPlayed} message={nowPlayingMessage} />
-
-                {topTrack && <TopTrackHero track={topTrack} />}
+                {/* Top track beside the turntable on wide screens, stacked on small ones */}
+                <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                    {topTrack && <TopTrackHero track={topTrack} />}
+                    <NowPlaying nowPlaying={nowPlaying} lastPlayed={lastPlayed} message={nowPlayingMessage} />
+                </div>
 
                 <div className="mt-6 grid gap-8 border-t border-white/20 pt-5 md:grid-cols-2">
                     {/* The hero already shows #1, so the list starts at #2 */}
                     <TopTracks tracks={tracks.slice(1)} startRank={2} error={tracksError} />
                     <TopArtists artists={artists} error={artistsError} />
                 </div>
+
+                <RotationShifts shifts={shifts} error={shiftsError} />
             </section>
         </main>
     )

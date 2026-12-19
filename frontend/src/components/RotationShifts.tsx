@@ -1,0 +1,78 @@
+import type { RotationShifts as Shifts, Track } from '../types'
+
+type RotationShiftsProps = {
+    shifts: Shifts | null
+    error: string
+}
+
+type GroupProps = {
+    title: string
+    description: string
+    accent: string
+    tracks: Track[]
+    emptyMessage: string
+}
+
+// One column: a heading, a short explanation, and up to five tracks
+const Group = ({ title, description, accent, tracks, emptyMessage }: GroupProps) => (
+    <div className="rounded-2xl border border-[#FFF2E3]/10 bg-white/5 p-5">
+        <h3 className="flex items-center gap-2 font-semibold">
+            <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: accent }} />
+            {title}
+        </h3>
+        <p className="mt-1 text-sm text-[#D8BDD3]/80">{description}</p>
+
+        {tracks.length > 0 ? (
+            <ol className="mt-4 space-y-3">
+                {tracks.map(track => (
+                    <li key={track.id} className="flex items-center gap-3">
+                        <img src={track.cover} alt="" className="size-10 shrink-0 rounded-md object-cover" />
+                        <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold" title={track.title}>{track.title}</p>
+                            <p className="truncate text-sm text-[#D8BDD3]">{track.artist}</p>
+                        </div>
+                    </li>
+                ))}
+            </ol>
+        ) : (
+            <p className="mt-4 text-sm text-[#D8BDD3]/70">{emptyMessage}</p>
+        )}
+    </div>
+)
+
+// Compares 4 weeks, 6 months, and 1 year to show how your taste is changing
+export default function RotationShifts({ shifts, error }: RotationShiftsProps) {
+    return (
+        <section className="mt-10 border-t border-white/20 pt-6">
+            <h2 className="font-[Playfair] text-2xl font-semibold">How your rotation is shifting</h2>
+            <p className="mt-1 text-sm text-[#D8BDD3]">Comparing your last 4 weeks with your last year.</p>
+            {error && <p role="alert" className="mt-3">{error}</p>}
+
+            {shifts && (
+                <div className="mt-5 grid gap-4 md:grid-cols-3">
+                    <Group
+                        title="New obsessions"
+                        description="On repeat lately, but not in your top for the year."
+                        accent="#E9A15B"
+                        tracks={shifts.newObsessions}
+                        emptyMessage="Nothing new lately. You know what you like."
+                    />
+                    <Group
+                        title="All-time staples"
+                        description="In your top for 4 weeks, 6 months, and the year."
+                        accent="#C98BBE"
+                        tracks={shifts.staples}
+                        emptyMessage="No song has stayed in all three yet."
+                    />
+                    <Group
+                        title="Fell off"
+                        description="Big this year, but not in your last 4 weeks."
+                        accent="#8A7F9E"
+                        tracks={shifts.fellOff}
+                        emptyMessage="Nothing has dropped off. Loyal."
+                    />
+                </div>
+            )}
+        </section>
+    )
+}

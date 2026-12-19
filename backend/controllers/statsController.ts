@@ -129,3 +129,69 @@ export const lastPlayed = async (req: Request, res: Response) => {
         res.status(502).json({ message: 'Could not load the last played track.' });
     }
 };
+
+// Shape of a track as Spotify returns it
+type SpotifyTrack = {
+    id: string;
+    name: string;
+    artists: { name: string }[];
+    album: { images: { url: string }[] };
+};
+
+// How many tracks each group shows
+const SHIFT_LIST_SIZE = 5;
+
+// Matches the same song even when Spotify lists it under a different ID (single vs album)
+const songKey = (track: SpotifyTrack) =>
+    `${track.name.toLowerCase()}|${track.artists[0]?.name.toLowerCase() ?? ''}`;
+
+const toTrack = (track: SpotifyTrack) => ({
+    id: track.id,
+    title: track.name,
+    artist: track.artists.map(artist => artist.name).join(', '),
+    cover: track.album.images[0]?.url ?? '',
+});
+
+// Compares the three time ranges to find new obsessions, all-time staples, and songs that fell off
+export const rotationShifts = async (req: Request, res: Response) => {
+    const token = req.session.spotifyAccessToken!;
+
+    try {
+        // Fetches the top 50 for each range at the same time
+        const [short, medium, long] = await Promise.all([
+            getTopTracks(token, 'short_term', 50),
+            getTopTracks(token, 'medium_term', 50),
+            getTopTracks(token, 'long_term', 50),
+        ]);
+
+        const shortTracks: SpotifyTrack[] = short.items;
+        const mediumKeys = new Set((medium.items as SpotifyTrack[]).map(songKey));
+        const longTracks: SpotifyTrack[] = long.items;
+        const shortKeys = new Set(shortTracks.map(songKey));
+        const longKeys = new Set(longTracks.map(songKey));
+
+        // In your last 4 weeks, but not in your top for the year
+        const newObsessions = shortTracks
+            .filter(track => !longKeys.has(songKey(track)))
+            .slice(0, SHIFT_LIST_SIZE);
+
+        // In your top for all three ranges, in the order you play them most this year
+        const staples = longTracks
+            .filter(track => shortKeys.has(songKey(track)) && mediumKeys.has(songKey(track)))
+            .slice(0, SHIFT_LIST_SIZE);
+
+        // In your top for the year, but gone from your last 4 weeks
+        const fellOff = longTracks
+            .filter(track => !shortKeys.has(songKey(track)))
+            .slice(0, SHIFT_LIST_SIZE);
+
+        res.json({
+            newObsessions: newObsessions.map(toTrack),
+            staples: staples.map(toTrack),
+            fellOff: fellOff.map(toTrack),
+        });
+    } catch (error) {
+        console.error('Rotation shifts failed:', error);
+        res.status(502).json({ message: 'Could not compare your listening over time.' });
+    }
+};

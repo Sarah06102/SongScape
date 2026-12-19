@@ -1,6 +1,6 @@
 // Fetches a user's top tracks, top artists, recent plays
 import { Router } from "express";
-import { currentlyPlaying, lastPlayed, topArtists, topTracks } from "../controllers/statsController";
+import { currentlyPlaying, lastPlayed, rotationShifts, topArtists, topTracks } from "../controllers/statsController";
 import { requireAuth } from "../middleware/requireAuth";
 
 const router = Router();
@@ -17,5 +17,8 @@ router.get('/currently-playing', currentlyPlaying);
 
 // Returns the user's last played track on Spotify
 router.get('/last-played', lastPlayed);
+
+// Returns new obsessions, all-time staples, and songs that fell off
+router.get('/rotation-shifts', rotationShifts);
 
 export default router;
