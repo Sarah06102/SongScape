@@ -29,7 +29,7 @@ export const exchangeSpotifyCode = async (code: string) => {
     }
 
     return response.json();
-}
+};
 
 // Lists the time ranges Spotify accepts
 export type TimeRange = 'short_term' | 'medium_term' | 'long_term';
@@ -52,7 +52,7 @@ export const getTopTracks = async (accessToken: string, timeRange: TimeRange = '
     }
 
     return response.json();
-}
+};
 
 // Gets the user's top artists
 export const getTopArtists = async (accessToken: string, timeRange: TimeRange = 'short_term') => {
@@ -68,4 +68,25 @@ export const getTopArtists = async (accessToken: string, timeRange: TimeRange = 
     }
 
     return response.json();
-}
+};
+
+// Gets current playback from Spotify
+export const getCurrentlyPlaying = async (accessToken: string) => {
+    const response = await fetch(
+        'https://api.spotify.com/v1/me/player/currently-playing',
+        {
+            headers: { Authorization: `Bearer ${accessToken}` },
+        },
+    );
+
+    // Handles Spotify returning empty response
+    if (response.status === 204) {
+        return null;
+    }
+
+    if (!response.ok) {
+        throw new Error(`Spotify currently playing request failed (${response.status})`);
+    }
+
+    return response.json();
+};

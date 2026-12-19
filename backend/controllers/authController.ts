@@ -51,7 +51,7 @@ export const spotifyCallback = async (req: Request, res: Response) => {
                 else resolve();
             });
         });
-        
+
         // Opens the dashboard after Spotify login
         res.redirect('http://127.0.0.1:5173/dashboard');
     } catch (error) {
@@ -87,7 +87,7 @@ export const spotifyLogin = (_req: Request, res: Response) => {
         client_id: clientId,
         redirect_uri: redirectUri,
         response_type: 'code',
-        scope: 'user-top-read',
+        scope: 'user-top-read user-read-currently-playing',
         state,
     }).toString();
 

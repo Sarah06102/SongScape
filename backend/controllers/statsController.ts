@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { getTopTracks, getTopArtists } from '../services/spotify';
+import { getTopTracks, getTopArtists, getCurrentlyPlaying } from '../services/spotify';
 
 // Loads top tracks from the signed-in user's Spotify account
 export const topTracks = async (req: Request, res: Response) => {
@@ -81,3 +81,36 @@ export const topArtists = async (req: Request, res: Response) => {
         res.status(502).json({ message: 'Could not load top artists from Spotify.'});
     }
 };
+
+// Returns track currently playing on Spotify
+export const currentlyPlaying = async (req: Request, res: Response) => {
+    const token = req.session.spotifyAccessToken;
+
+    if (!token) {
+        res.status(401).json({ message: 'Connect Spotify first.' });
+        return;
+    }
+
+    try {
+        const playback = await getCurrentlyPlaying(token);
+        const track = playback?.item;
+
+        // Returns empty state when no song is playing
+        if (!playback?.is_playing || track?.type !== 'track') {
+            res.json({ track: null });
+            return;
+        }
+
+        // Sends the fields needed for the dashboard card
+        res.json({
+            track: {
+                id: track.id,
+                title: track.name,
+                artist: track.artists.map((artist: { name: string }) => artist.name).join(', '),
+                cover: track.album.images[0]?.url ?? '',
+            },
+        });
+    } catch {
+        res.status(502).json({ message: 'Could not load what is playing from Spotify.' })
+    }
+}

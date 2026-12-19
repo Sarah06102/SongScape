@@ -45,6 +45,9 @@ const Dashboard = () => {
 
     const [timeRange, setTimeRange] = useState<TimeRange>('short_term');
 
+    const [nowPlaying, setNowPlaying] = useState<Track | null>(null);
+    const [nowPlayingMessage, setNowPlayingMessage] = useState('Checking Spotify...');
+
     // Top tracks useEffect
     useEffect(() => {
         // Loads sample tracks from Express
@@ -61,6 +64,17 @@ const Dashboard = () => {
             return response.json()
         }).then(data => setArtists(data)).catch(() => setArtistsError('Could not load top artists.'))
     }, [timeRange]);
+
+    // Currently playing useEffect
+    useEffect(() => {
+        fetch('/api/stats/currently-playing').then(response => {
+            if (!response.ok) throw new Error('Could not load playback.')
+            return response.json();
+        }).then(({ track }) => {
+            setNowPlaying(track)
+            setNowPlayingMessage('Nothing playing right now.')
+        }).catch(() => setNowPlayingMessage('Could not load playback.'))
+    }, []);
 
     const topTrack = tracks[0]
     
@@ -91,11 +105,20 @@ const Dashboard = () => {
                 </div>
                 {/* Currently playing */}
                 <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#FFF2E3]/20 bg-white/5 px-4 py-2">
-                    <img src="/covers/pnd.jpeg" alt="" className="size-10 rounded-md object-cover" />
+                    {nowPlaying?.cover && (
+                        <img src={nowPlaying.cover} alt="" className="size-10 rounded-md object-cover" />
+                    )}
+                    
                     <HiMiniSignal aria-hidden="true" className="text-[#D8BDD3]" />
                     <span className="text-sm text-[#D8BDD3]">Now playing</span>
-                    <span className="font-semibold">Come and See Me</span>
-                    <span className="text-sm text-[#D8BDD3]">PARTYNEXTDOOR</span>
+                    {nowPlaying ? (
+                        <>
+                            <span className="font-semibold">{nowPlaying.title}</span>
+                            <span className="text-sm text-[#D8BDD3]">{nowPlaying.artist}</span>
+                        </>
+                    ) : (
+                        <span className="text-sm text-[#D8BDD3]">{nowPlayingMessage}</span>
+                    )}
                 </div>
 
                 {/* Top track */}
