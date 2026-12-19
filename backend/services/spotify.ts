@@ -31,11 +31,21 @@ export const exchangeSpotifyCode = async (code: string) => {
     return response.json();
 }
 
+// Lists the time ranges Spotify accepts
+export type TimeRange = 'short_term' | 'medium_term' | 'long_term';
+
 // Gets the user's top five tracks
-export const getTopTracks = async (accessToken: string) => {
-    const response = await fetch('https://api.spotify.com/v1/me/top/tracks?limit=5', {
-        headers: { Authorization: `Bearer ${accessToken}` },
-    });
+export const getTopTracks = async (accessToken: string, timeRange: TimeRange = 'short_term') => {
+    const response = await fetch(
+        `https://api.spotify.com/v1/me/top/tracks?limit=5&time_range=${timeRange}`, 
+        {
+            headers: { Authorization: `Bearer ${accessToken}` },
+        }
+    );
+
+    if (response.status === 429) {
+        console.log('Spotify retry delay (seconds):', response.headers.get('Retry-After'));
+    }
 
     if (!response.ok) {
         throw new Error(`Spotify top tracks request failed (${response.status})`);
@@ -45,9 +55,9 @@ export const getTopTracks = async (accessToken: string) => {
 }
 
 // Gets the user's top artists
-export const getTopArtists = async (accessToken: string) => {
+export const getTopArtists = async (accessToken: string, timeRange: TimeRange = 'short_term') => {
     const response = await fetch(
-        'https://api.spotify.com/v1/me/top/artists?limit=4',
+        `https://api.spotify.com/v1/me/top/artists?limit=4&time_range=${timeRange}`,
         {
             headers: { Authorization: `Bearer ${accessToken}` },
         }

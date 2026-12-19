@@ -27,6 +27,15 @@ const tracks = [
 const artists = ['PARTYNEXTDOOR', 'Olivia Rodrigo', 'Mac DeMarco', 'SZA']
 const topTrack = tracks[0]
 
+// Maps each button label to its Spotify time range
+const timeRanges = [
+    { label: '4 weeks', value: 'short_term' },
+    { label: '6 months', value: 'medium_term' },
+    { label: '1 year', value: 'long_term' },
+] as const
+
+type TimeRange = (typeof timeRanges)[number]['value']
+
 const Dashboard = () => {
     const [tracks, setTracks] = useState<{ id: string; title: string; artist: string; cover: string }[]>([])
     const [error, setError] = useState('');
@@ -34,22 +43,24 @@ const Dashboard = () => {
     const [artists, setArtists] = useState<Artist[]>([]);
     const [artistsError, setArtistsError] = useState('');
 
+    const [timeRange, setTimeRange] = useState<TimeRange>('short_term');
+
     // Top tracks useEffect
     useEffect(() => {
         // Loads sample tracks from Express
-        fetch('/api/stats/top-tracks').then(response => {
+        fetch(`/api/stats/top-tracks?time_range=${timeRange}`).then(response => {
             if (!response.ok) throw new Error('Could not load top tracks.')
                 return response.json()
         }). then(data => setTracks(data)).catch(() => setError('Could not load top tracks.'))
-    }, [])
+    }, [timeRange]);
 
     // Top artists useEffect
     useEffect(() => {
-        fetch('/api/stats/top-artists').then(response => {
+        fetch(`/api/stats/top-artists?time_range=${timeRange}`).then(response => {
             if (!response.ok) throw new Error('Could not load top artists.')
             return response.json()
         }).then(data => setArtists(data)).catch(() => setArtistsError('Could not load top artists.'))
-    })
+    }, [timeRange]);
 
     const topTrack = tracks[0]
     
@@ -60,14 +71,24 @@ const Dashboard = () => {
                 {/* Header text + tabs */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <h1 className="font-[Playfair] text-4xl font-bold">Your Rotation</h1>
-
                     <div className="inline-flex divide-x divide-[#FFF2E3]/25 overflow-hidden rounded-xl border border-[#FFF2E3]/25">
-                        <button type="button" className="bg-[#FFF2E3] px-4 py-2 text-sm text-[#32152F] cursor-pointer transition-all ease-in-out duration-200">4 weeks</button>
-                        <button type="button" className="px-4 py-2 text-sm hover:bg-white/10 cursor-pointer transition-all ease-in-out duration-200">6 months</button>
-                        <button type="button" className="px-4 py-2 text-sm hover:bg-white/10 cursor-pointer transition-all ease-in-out duration-200">1 year</button>
+                        {timeRanges.map(({ label, value }) => (
+                            <button
+                                key={value}
+                                type="button"
+                                onClick={() => setTimeRange(value)}
+                                aria-pressed={timeRange === value}
+                                className={`cursor-pointer px-4 py-2 text-sm transition-colors duration-200 ${
+                                    timeRange === value
+                                        ? 'bg-[#FFF2E3] text-[#32152F]'
+                                        : 'hover:bg-white/10'
+                                }`}
+                            >
+                                {label}
+                            </button>
+                        ))}
                     </div>
                 </div>
-
                 {/* Currently playing */}
                 <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-[#FFF2E3]/20 bg-white/5 px-4 py-2">
                     <img src="/covers/pnd.jpeg" alt="" className="size-10 rounded-md object-cover" />

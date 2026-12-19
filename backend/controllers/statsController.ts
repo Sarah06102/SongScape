@@ -10,8 +10,21 @@ export const topTracks = async (req: Request, res: Response) => {
         return;
     }
 
+    // Reads the requested range and defaults to four weeks
+    const timeRange = req.query.time_range ?? 'short_term';
+
+    // Rejects values Spotify doesn't support
+    if (
+        timeRange !== 'short_term' &&
+        timeRange !== 'medium_term' &&
+        timeRange !== 'long_term'
+    ) {
+        res.status(400).json({ message: 'Invalid time range.' });
+        return;
+    }
+
     try {
-        const { items } = await getTopTracks(token);
+        const { items } = await getTopTracks(token, timeRange);
 
         res.json(items.map((track: {
             id: string;
@@ -24,7 +37,8 @@ export const topTracks = async (req: Request, res: Response) => {
             artist: track.artists.map(artist => artist.name).join(', '),
             cover: track.album.images[0]?.url ?? '',
         })));
-    } catch {
+    } catch (error) {
+        console.error('Top tracks failed:', error);
         res.status(502).json({ message: 'Could not load top tracks from Spotify.' });
     }
 };
@@ -38,8 +52,21 @@ export const topArtists = async (req: Request, res: Response) => {
         return;
     }
 
+    // Reads the requested range and defaults to four weeks
+    const timeRange = req.query.time_range ?? 'short_term';
+
+    // Rejects values Spotify doesn't support
+    if (
+        timeRange !== 'short_term' &&
+        timeRange !== 'medium_term' &&
+        timeRange !== 'long_term'
+    ) {
+        res.status(400).json({ message: 'Invalid time range.' });
+        return;
+    }
+
     try {
-        const { items } = await getTopArtists(token);
+        const { items } = await getTopArtists(token, timeRange);
 
         res.json(items.map((artist: {
             id: string;
