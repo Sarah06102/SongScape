@@ -44,6 +44,8 @@ export const spotifyCallback = async (req: Request, res: Response) => {
 
         // Stores the Spotify token for the dashboard's stats requests
         req.session.spotifyAccessToken = tokens.access_token;
+        req.session.spotifyTokenExpiresAt = Date.now() + tokens.expires_in * 1000;
+        req.session.spotifyRefreshToken = tokens.refresh_token;
 
         // Saves the session before redirecting
         await new Promise<void>((resolve, reject) => {

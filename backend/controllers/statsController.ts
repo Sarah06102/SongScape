@@ -4,12 +4,7 @@ import { getTopTracks, getTopArtists, getCurrentlyPlaying, getLastPlayed } from 
 
 // Loads top tracks from the signed-in user's Spotify account
 export const topTracks = async (req: Request, res: Response) => {
-    const token = req.session.spotifyAccessToken;
-
-    if (!token) {
-        res.status(401).json({ message: 'Connect Spotify first.' });
-        return;
-    }
+    const token = req.session.spotifyAccessToken!;
 
     // Reads the requested range and defaults to four weeks
     const timeRange = req.query.time_range ?? 'short_term';
@@ -46,12 +41,7 @@ export const topTracks = async (req: Request, res: Response) => {
 
 // Returns the user's top artists
 export const topArtists = async (req: Request, res: Response) => {
-    const token = req.session.spotifyAccessToken;
-
-    if (!token) {
-        res.status(401).json({ message: 'Connect Spotify first.' });
-        return;
-    }
+    const token = req.session.spotifyAccessToken!;
 
     // Reads the requested range and defaults to four weeks
     const timeRange = req.query.time_range ?? 'short_term';
@@ -85,12 +75,7 @@ export const topArtists = async (req: Request, res: Response) => {
 
 // Returns track currently playing on Spotify
 export const currentlyPlaying = async (req: Request, res: Response) => {
-    const token = req.session.spotifyAccessToken;
-
-    if (!token) {
-        res.status(401).json({ message: 'Connect Spotify first.' });
-        return;
-    }
+    const token = req.session.spotifyAccessToken!;
 
     try {
         const playback = await getCurrentlyPlaying(token);
@@ -117,12 +102,7 @@ export const currentlyPlaying = async (req: Request, res: Response) => {
 };
 
 export const lastPlayed = async (req: Request, res: Response) => {
-    const token = req.session.spotifyAccessToken;
-
-    if (!token) {
-        res.status(401).json({ message: 'Connect Spotify first.' });
-        return;
-    }
+    const token = req.session.spotifyAccessToken!;
 
     try {
         const entry = await getLastPlayed(token);

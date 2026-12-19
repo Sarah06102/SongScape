@@ -1,8 +1,10 @@
 // Fetches a user's top tracks, top artists, recent plays
 import { Router } from "express";
 import { currentlyPlaying, lastPlayed, topArtists, topTracks } from "../controllers/statsController";
+import { requireAuth } from "../middleware/requireAuth";
 
 const router = Router();
+router.use(requireAuth);
 
 // Returns one sample track to test dashboard connection
 router.get('/top-tracks', topTracks);

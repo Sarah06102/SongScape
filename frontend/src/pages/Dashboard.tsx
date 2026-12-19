@@ -2,6 +2,7 @@ import React from 'react'
 import { HiMiniSignal } from 'react-icons/hi2'
 import Navbar from '../components/Navbar'
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 type Track = {
     id: string
@@ -15,17 +16,6 @@ type Artist = {
     name: string
     image: string | null
 }
-
-const tracks = [
-    { title: 'Come and See Me', artist: 'PARTYNEXTDOOR', cover: '/covers/pnd.jpeg' },
-    { title: 'vampire', artist: 'Olivia Rodrigo', cover: '/covers/olivia.jpeg' },
-    { title: 'This Old Dog', artist: 'Mac DeMarco', cover: '/covers/mac.jpeg' },
-    { title: 'Passionfruit', artist: 'Drake', cover: '/covers/drake.jpeg' },
-    { title: 'Good Days', artist: 'SZA', cover: '/covers/sza.jpeg' },
-]
-
-const artists = ['PARTYNEXTDOOR', 'Olivia Rodrigo', 'Mac DeMarco', 'SZA']
-const topTrack = tracks[0]
 
 // Maps each button label to its Spotify time range
 const timeRanges = [
@@ -66,22 +56,33 @@ const Dashboard = () => {
 
     const [, refreshPlayedTime] = useState(0);
 
+    const navigate = useNavigate()
+
     // Top tracks useEffect
     useEffect(() => {
         // Loads sample tracks from Express
         fetch(`/api/stats/top-tracks?time_range=${timeRange}`).then(response => {
+            if (response.status === 401) {
+                navigate('/', { replace: true })
+                return
+            }
+
             if (!response.ok) throw new Error('Could not load top tracks.')
                 return response.json()
-        }). then(data => setTracks(data)).catch(() => setError('Could not load top tracks.'))
-    }, [timeRange]);
+        }).then(data => { if (data) setTracks(data) }).catch(() => setError('Could not load top tracks.'))
+    }, [timeRange, navigate]);
 
     // Top artists useEffect
     useEffect(() => {
         fetch(`/api/stats/top-artists?time_range=${timeRange}`).then(response => {
+            if (response.status === 401) {
+                navigate('/', { replace: true })
+                return
+            }
             if (!response.ok) throw new Error('Could not load top artists.')
             return response.json()
-        }).then(data => setArtists(data)).catch(() => setArtistsError('Could not load top artists.'))
-    }, [timeRange]);
+        }).then(data => { if (data) setArtists(data) }).catch(() => setArtistsError('Could not load top artists.'))
+    }, [timeRange, navigate]);
 
     // Currently playing useEffect
     useEffect(() => {
@@ -93,6 +94,10 @@ const Dashboard = () => {
         const loadNowPlaying = async() => {
             try {
                 const response = await fetch('/api/stats/currently-playing')
+                if (response.status === 401) {
+                    navigate('/', { replace: true })
+                    return
+                }
                 if (!response.ok) throw new Error('Could not load playback.')
 
                 const { track } = await response.json()
@@ -146,7 +151,7 @@ const Dashboard = () => {
             active = false
             window.clearTimeout(timer)
         }
-    }, []);
+    }, [navigate]);
 
     // Updates the Last played timestamp every minute
     useEffect(() => {
