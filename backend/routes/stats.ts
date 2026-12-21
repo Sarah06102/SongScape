@@ -1,6 +1,6 @@
 // Fetches a user's top tracks, top artists, recent plays
 import { Router } from "express";
-import { currentlyPlaying, eras, lastPlayed, rotationShifts, topArtists, topTracks } from "../controllers/statsController";
+import { currentlyPlaying, eras, history, lastPlayed, rotationShifts, topArtists, topTracks } from "../controllers/statsController";
 import { requireAuth } from "../middleware/requireAuth";
 
 const router = Router();
@@ -23,5 +23,8 @@ router.get('/rotation-shifts', rotationShifts);
 
 // Returns average release year, oldest and newest tracks, and songs per decade
 router.get('/eras', eras);
+
+// Returns your #1 track for each month from saved snapshots
+router.get('/history', history);
 
 export default router;

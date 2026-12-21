@@ -10,14 +10,19 @@ import TopTrackHero from '../components/TopTrackHero'
 import TopTracks from '../components/TopTracks'
 import RotationShifts from '../components/RotationShifts'
 import EraStats from '../components/EraStats'
+import MonthlyNumberOnes from '../components/MonthlyNumberOnes'
 import MiniPlayer from '../components/MiniPlayer'
 import { PlayerContext } from '../context/player'
-import type { Artist, Eras, RotationShifts as Shifts, Track } from '../types'
+import type { Artist, Eras, MonthlyNumberOne, RotationShifts as Shifts, Track } from '../types'
 import { useCoverColor } from '../hooks/useCoverColor'
 
 const Dashboard = () => {
     const [tracks, setTracks] = useState<Track[]>([])
     const [tracksError, setTracksError] = useState('');
+
+    // Whether snapshots are being saved, and the date ranks are compared against
+    const [rankTracking, setRankTracking] = useState<{ tracking: boolean; comparedTo: string | null }>({ tracking: false, comparedTo: null })
+    const [monthlyNumberOnes, setMonthlyNumberOnes] = useState<MonthlyNumberOne[]>([])
 
     const [artists, setArtists] = useState<Artist[]>([]);
     const [artistsError, setArtistsError] = useState('');
@@ -54,7 +59,11 @@ const Dashboard = () => {
 
             if (!response.ok) throw new Error('Could not load top tracks.')
             return response.json()
-        }).then(data => { if (data) setTracks(data) }).catch(() => setTracksError('Could not load top tracks.'))
+        }).then(data => {
+            if (!data) return
+            setTracks(data.items)
+            setRankTracking({ tracking: data.tracking, comparedTo: data.comparedTo })
+        }).catch(() => setTracksError('Could not load top tracks.'))
     }, [timeRange, navigate]);
 
     // Top artists useEffect
@@ -66,7 +75,7 @@ const Dashboard = () => {
             }
             if (!response.ok) throw new Error('Could not load top artists.')
             return response.json()
-        }).then(data => { if (data) setArtists(data) }).catch(() => setArtistsError('Could not load top artists.'))
+        }).then(data => { if (data) setArtists(data.items) }).catch(() => setArtistsError('Could not load top artists.'))
     }, [timeRange, navigate]);
 
     // Currently playing useEffect
@@ -162,6 +171,18 @@ const Dashboard = () => {
         }).then(data => { if (data) setEras(data) }).catch(() => setErasError('Could not work out your eras.'))
     }, [timeRange, navigate])
 
+    // Monthly #1s useEffect (from saved snapshots, so it loads once)
+    useEffect(() => {
+        fetch('/api/stats/history').then(response => {
+            if (response.status === 401) {
+                navigate('/', { replace: true })
+                return
+            }
+            if (!response.ok) return
+            return response.json()
+        }).then(data => { if (data) setMonthlyNumberOnes(data.months) }).catch(() => {})
+    }, [navigate])
+
     // Rotation shifts useEffect (compares all three ranges, so it loads once)
     useEffect(() => {
         fetch('/api/stats/rotation-shifts').then(response => {
@@ -176,6 +197,13 @@ const Dashboard = () => {
 
     const topTrack = tracks[0]
     const rangeLabel = timeRanges.find(range => range.value === timeRange)?.label ?? ''
+
+    // Explains what the ▲/▼ badges compare against
+    const rankNote = !rankTracking.tracking
+        ? ''
+        : rankTracking.comparedTo
+            ? `Rank changes since ${new Date(`${rankTracking.comparedTo}T00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
+            : 'Tracking started today. Check back tomorrow to see your ranks move.'
 
     // Tints the page with the cover of what's playing, or the top track when nothing is
     const glowColor = useCoverColor((nowPlaying ?? lastPlayed)?.cover ?? topTrack?.cover) ?? '#5C2750'
@@ -194,7 +222,10 @@ const Dashboard = () => {
                 <section className="px-6 pt-8 sm:px-12">
                     {/* Header text + tabs */}
                     <div className="flex flex-wrap items-center justify-between gap-4">
-                        <h1 className="font-[Playfair] text-4xl font-bold">Your Rotation</h1>
+                        <div>
+                            <h1 className="font-[Playfair] text-4xl font-bold">Your Rotation</h1>
+                            {rankNote && <p className="mt-1 text-sm text-[#D8BDD3]">{rankNote}</p>}
+                        </div>
                         <div className="flex flex-wrap items-center gap-3">
                             <ShareCard
                                 tracks={tracks}
@@ -220,6 +251,8 @@ const Dashboard = () => {
                     <EraStats eras={eras} rangeLabel={rangeLabel} error={erasError} />
 
                     <RotationShifts shifts={shifts} error={shiftsError} />
+
+                    <MonthlyNumberOnes months={monthlyNumberOnes} />
                 </section>
             </main>
             {playing && <MiniPlayer track={playing} onClose={() => setPlaying(null)} />}

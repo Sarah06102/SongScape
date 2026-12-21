@@ -1,4 +1,5 @@
 import type { Track } from '../types'
+import MovementBadge from './MovementBadge'
 import { PlayableCover, PlayableRow } from './PlayableRow'
 
 type TopTracksProps = {
@@ -26,6 +27,7 @@ export default function TopTracks({ tracks, startRank = 1, error }: TopTracksPro
                                 <p className="truncate font-semibold" title={track.title}>{track.title}</p>
                                 <p className="truncate text-sm text-[#D8BDD3]">{track.artist}</p>
                             </div>
+                            <MovementBadge movement={track.movement} className="ml-auto shrink-0" />
                         </PlayableRow>
                     </li>
                 ))}

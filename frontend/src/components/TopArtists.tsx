@@ -1,4 +1,5 @@
 import type { Artist } from '../types'
+import MovementBadge from './MovementBadge'
 
 type TopArtistsProps = {
     artists: Artist[]
@@ -23,6 +24,7 @@ export default function TopArtists({ artists, error }: TopArtistsProps) {
                         )}
                         <span className="relative text-sm text-[#D8BDD3]">{index + 1}</span>
                         <span className="relative truncate font-semibold">{artist.name}</span>
+                        <MovementBadge movement={artist.movement} className="relative ml-auto shrink-0 rounded-full bg-black/50 px-2 py-0.5" />
                     </li>
                 ))}
             </ul>

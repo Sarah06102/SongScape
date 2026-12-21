@@ -6,5 +6,7 @@ declare module 'express-session' {
         spotifyAccessToken?: string;
         spotifyTokenExpiresAt?: number;
         spotifyRefreshToken?: string;
+        // SongScape's own ID for the user, from the users table
+        userId?: number;
     }
 }

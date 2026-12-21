@@ -1,75 +1,157 @@
 import type { Request, Response } from 'express';
 import type {} from 'express-session';
-import { getTopTracks, getTopArtists, getCurrentlyPlaying, getLastPlayed } from '../services/spotify';
+import { getTopTracks, getTopArtists, getCurrentlyPlaying, getLastPlayed, type TimeRange } from '../services/spotify';
+import { getUserId } from '../services/currentUser';
+import { getMonthlyNumberOnes, getPreviousSnapshot, saveSnapshot, type SnapshotItem, type SnapshotKind } from '../models/snapshots';
 
-// Loads top tracks from the signed-in user's Spotify account
+// Reads ?time_range= and returns it, or null if Spotify doesn't support it
+const readTimeRange = (req: Request) => {
+    const timeRange = req.query.time_range ?? 'short_term';
+    return timeRange === 'short_term' || timeRange === 'medium_term' || timeRange === 'long_term'
+        ? timeRange
+        : null;
+};
+
+// Shape of a track as Spotify returns it
+type SpotifyTrack = {
+    id: string;
+    name: string;
+    artists: { name: string }[];
+    album: { images: { url: string }[]; release_date?: string };
+};
+
+// How many tracks each group shows
+const SHIFT_LIST_SIZE = 5;
+
+// Matches the same song even when Spotify lists it under a different ID (single vs album)
+const songKey = (track: SpotifyTrack) =>
+    `${track.name.toLowerCase()}|${track.artists[0]?.name.toLowerCase() ?? ''}`;
+
+const toTrack = (track: SpotifyTrack) => ({
+    id: track.id,
+    title: track.name,
+    artist: track.artists.map(artist => artist.name).join(', '),
+    cover: track.album.images[0]?.url ?? '',
+});
+
+// Shape of an artist as Spotify returns it
+type SpotifyArtist = {
+    id: string;
+    name: string;
+    images: { url: string }[];
+};
+
+const toArtist = (artist: SpotifyArtist) => ({
+    id: artist.id,
+    name: artist.name,
+    image: artist.images[0]?.url ?? null,
+});
+
+// How many tracks and artists the dashboard lists show
+const TOP_TRACKS_SHOWN = 5;
+const TOP_ARTISTS_SHOWN = 4;
+
+// Rank change since the last snapshot: positive moved up, negative moved down, 'new' wasn't in the top 50, null means nothing to compare yet
+type Movement = number | 'new' | null;
+
+// Saves today's top 50 and compares it with the last snapshot from an earlier day.
+// If the database is down, the dashboard still works, just without rank changes.
+const trackMovement = async (
+    req: Request,
+    kind: SnapshotKind,
+    timeRange: TimeRange,
+    items: SnapshotItem[],
+    keyOf: (item: { name: string; artist: string | null }) => string,
+) => {
+    try {
+        const userId = await getUserId(req);
+        const previous = await getPreviousSnapshot(userId, kind, timeRange);
+        await saveSnapshot(userId, kind, timeRange, items);
+
+        if (!previous) {
+            return { tracking: true, comparedTo: null, movementAt: (): Movement => null };
+        }
+
+        // Finds the old rank by Spotify ID first, then by name in case the ID changed
+        const rankById = new Map(previous.items.map(item => [item.spotifyId, item.rank]));
+        const rankByKey = new Map(previous.items.map(item => [keyOf(item), item.rank]));
+
+        const movementAt = (index: number): Movement => {
+            const item = items[index];
+            const oldRank = rankById.get(item.spotifyId) ?? rankByKey.get(keyOf(item));
+            return oldRank === undefined ? 'new' : oldRank - (index + 1);
+        };
+
+        return { tracking: true, comparedTo: previous.takenOn, movementAt };
+    } catch (error) {
+        console.error(`Saving ${kind} snapshot failed:`, error);
+        return { tracking: false, comparedTo: null, movementAt: (): Movement => null };
+    }
+};
+
+// Loads top tracks, saves today's snapshot, and adds each track's rank change
 export const topTracks = async (req: Request, res: Response) => {
     const token = req.session.spotifyAccessToken!;
+    const timeRange = readTimeRange(req);
 
-    // Reads the requested range and defaults to four weeks
-    const timeRange = req.query.time_range ?? 'short_term';
-
-    // Rejects values Spotify doesn't support
-    if (
-        timeRange !== 'short_term' &&
-        timeRange !== 'medium_term' &&
-        timeRange !== 'long_term'
-    ) {
+    if (!timeRange) {
         res.status(400).json({ message: 'Invalid time range.' });
         return;
     }
 
     try {
-        const { items } = await getTopTracks(token, timeRange);
+        const { items } = await getTopTracks(token, timeRange, 50);
+        const tracks = (items as SpotifyTrack[]).map(toTrack);
 
-        res.json(items.map((track: {
-            id: string;
-            name: string;
-            artists: { name: string }[];
-            album: { images: { url: string }[] };
-        }) => ({
-            id: track.id,
-            title: track.name,
-            artist: track.artists.map(artist => artist.name).join(', '),
-            cover: track.album.images[0]?.url ?? '',
-        })));
+        const { tracking, comparedTo, movementAt } = await trackMovement(
+            req,
+            'tracks',
+            timeRange,
+            tracks.map(track => ({ spotifyId: track.id, name: track.title, artist: track.artist, image: track.cover })),
+            item => `${item.name.toLowerCase()}|${item.artist?.toLowerCase() ?? ''}`,
+        );
+
+        res.json({
+            items: tracks.slice(0, TOP_TRACKS_SHOWN).map((track, i) => ({ ...track, movement: movementAt(i) })),
+            tracking,
+            comparedTo,
+        });
     } catch (error) {
         console.error('Top tracks failed:', error);
         res.status(502).json({ message: 'Could not load top tracks from Spotify.' });
     }
 };
 
-// Returns the user's top artists
+// Loads top artists, saves today's snapshot, and adds each artist's rank change
 export const topArtists = async (req: Request, res: Response) => {
     const token = req.session.spotifyAccessToken!;
+    const timeRange = readTimeRange(req);
 
-    // Reads the requested range and defaults to four weeks
-    const timeRange = req.query.time_range ?? 'short_term';
-
-    // Rejects values Spotify doesn't support
-    if (
-        timeRange !== 'short_term' &&
-        timeRange !== 'medium_term' &&
-        timeRange !== 'long_term'
-    ) {
+    if (!timeRange) {
         res.status(400).json({ message: 'Invalid time range.' });
         return;
     }
 
     try {
-        const { items } = await getTopArtists(token, timeRange);
+        const { items } = await getTopArtists(token, timeRange, 50);
+        const artists = (items as SpotifyArtist[]).map(toArtist);
 
-        res.json(items.map((artist: {
-            id: string;
-            name: string;
-            images: { url: string }[];
-        }) => ({
-            id: artist.id,
-            name: artist.name,
-            image: artist.images[0]?.url ?? null,
-        })));
-    } catch {
-        res.status(502).json({ message: 'Could not load top artists from Spotify.'});
+        const { tracking, comparedTo, movementAt } = await trackMovement(
+            req,
+            'artists',
+            timeRange,
+            artists.map(artist => ({ spotifyId: artist.id, name: artist.name, artist: null, image: artist.image })),
+            item => item.name.toLowerCase(),
+        );
+
+        res.json({
+            items: artists.slice(0, TOP_ARTISTS_SHOWN).map((artist, i) => ({ ...artist, movement: movementAt(i) })),
+            tracking,
+            comparedTo,
+        });
+    } catch (error) {
+        console.error('Top artists failed:', error);
+        res.status(502).json({ message: 'Could not load top artists from Spotify.' });
     }
 };
 
@@ -130,28 +212,6 @@ export const lastPlayed = async (req: Request, res: Response) => {
     }
 };
 
-// Shape of a track as Spotify returns it
-type SpotifyTrack = {
-    id: string;
-    name: string;
-    artists: { name: string }[];
-    album: { images: { url: string }[]; release_date?: string };
-};
-
-// How many tracks each group shows
-const SHIFT_LIST_SIZE = 5;
-
-// Matches the same song even when Spotify lists it under a different ID (single vs album)
-const songKey = (track: SpotifyTrack) =>
-    `${track.name.toLowerCase()}|${track.artists[0]?.name.toLowerCase() ?? ''}`;
-
-const toTrack = (track: SpotifyTrack) => ({
-    id: track.id,
-    title: track.name,
-    artist: track.artists.map(artist => artist.name).join(', '),
-    cover: track.album.images[0]?.url ?? '',
-});
-
 // Compares the three time ranges to find new obsessions, all-time staples, and songs that fell off
 export const rotationShifts = async (req: Request, res: Response) => {
     const token = req.session.spotifyAccessToken!;
@@ -196,14 +256,6 @@ export const rotationShifts = async (req: Request, res: Response) => {
     }
 };
 
-
-// Reads ?time_range= and returns it, or null if Spotify doesn't support it
-const readTimeRange = (req: Request) => {
-    const timeRange = req.query.time_range ?? 'short_term';
-    return timeRange === 'short_term' || timeRange === 'medium_term' || timeRange === 'long_term'
-        ? timeRange
-        : null;
-};
 
 // Works out how old the music in your top 50 is: average year, oldest, newest, and songs per decade
 export const eras = async (req: Request, res: Response) => {
@@ -254,5 +306,23 @@ export const eras = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('Eras failed:', error);
         res.status(502).json({ message: 'Could not work out your eras.' });
+    }
+};
+
+// Returns your #1 track for each month, from saved snapshots
+export const history = async (req: Request, res: Response) => {
+    try {
+        const userId = await getUserId(req);
+        const rows = await getMonthlyNumberOnes(userId);
+
+        res.json({
+            months: rows.map(row => ({
+                month: row.month,
+                track: { id: row.spotify_id, title: row.name, artist: row.artist ?? '', cover: row.image ?? '' },
+            })),
+        });
+    } catch (error) {
+        console.error('History failed:', error);
+        res.status(500).json({ message: 'Could not load your listening history.' });
     }
 };

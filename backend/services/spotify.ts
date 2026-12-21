@@ -55,9 +55,9 @@ export const getTopTracks = async (accessToken: string, timeRange: TimeRange = '
 };
 
 // Gets the user's top artists
-export const getTopArtists = async (accessToken: string, timeRange: TimeRange = 'short_term') => {
+export const getTopArtists = async (accessToken: string, timeRange: TimeRange = 'short_term', limit = 4) => {
     const response = await fetch(
-        `https://api.spotify.com/v1/me/top/artists?limit=4&time_range=${timeRange}`,
+        `https://api.spotify.com/v1/me/top/artists?limit=${limit}&time_range=${timeRange}`,
         {
             headers: { Authorization: `Bearer ${accessToken}` },
         }

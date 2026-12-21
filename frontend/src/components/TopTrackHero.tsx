@@ -2,6 +2,7 @@ import type { Track } from '../types'
 import { FaPlay } from 'react-icons/fa6'
 import { usePlayer } from '../context/player'
 import { useCoverColor } from '../hooks/useCoverColor'
+import MovementBadge from './MovementBadge'
 
 type TopTrackHeroProps = {
     track: Track
@@ -21,7 +22,10 @@ export default function TopTrackHero({ track }: TopTrackHeroProps) {
             <img src={track.cover} alt="" className="size-28 shrink-0 rounded-xl object-cover sm:size-40" />
 
             <div>
-                <p className="text-sm text-[#D8BDD3]">Top track</p>
+                <p className="flex items-center gap-2 text-sm text-[#D8BDD3]">
+                    Top track
+                    <MovementBadge movement={track.movement} />
+                </p>
                 <h2 className="mt-1 font-[Playfair] text-3xl font-bold sm:text-5xl">
                     {track.title}
                 </h2>
