@@ -2,6 +2,8 @@
 import type { Request, Response, NextFunction } from 'express';
 import type {} from 'express-session';
 import { refreshSpotifyToken } from '../services/spotify';
+import { saveRefreshToken } from '../models/users';
+import { encryptToken } from '../services/tokenCrypto';
 
 // Refreshes a minute early so a token doesn't expire mid-request
 const REFRESH_MARGIN_MS = 60_000;
@@ -37,6 +39,13 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
         // Spotify only sometimes sends a new refresh token
         if (tokens.refresh_token) {
             req.session.spotifyRefreshToken = tokens.refresh_token;
+
+            // Keeps the background sync's copy current too
+            if (req.session.userId) {
+                await saveRefreshToken(req.session.userId, encryptToken(tokens.refresh_token)).catch(error =>
+                    console.error('Could not update stored refresh token:', error),
+                );
+            }
         }
 
         next();

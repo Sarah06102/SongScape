@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import statsRoutes from './routes/stats';
 import session from 'express-session';
+import { startBackgroundSync } from './services/playSync';
 
 dotenv.config();
 const app = express();
@@ -32,4 +33,7 @@ app.use('/api/stats', statsRoutes);
 const PORT = Number(process.env.PORT ?? 3001);
 app.listen(PORT, () =>  {
     console.log(`SongScape backend running on port ${PORT}`);
+
+    // Saves plays every 30 minutes so the listening clock has data
+    startBackgroundSync();
 });

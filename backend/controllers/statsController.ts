@@ -2,6 +2,8 @@ import type { Request, Response } from 'express';
 import type {} from 'express-session';
 import { getTopTracks, getTopArtists, getCurrentlyPlaying, getLastPlayed, type TimeRange } from '../services/spotify';
 import { getUserId } from '../services/currentUser';
+import { syncPlays } from '../services/playSync';
+import { getHeatmap, getListeningDays, getWeeklyMinutes } from '../models/plays';
 import { getMonthlyNumberOnes, getPreviousSnapshot, saveSnapshot, type SnapshotItem, type SnapshotKind } from '../models/snapshots';
 
 // Reads ?time_range= and returns it, or null if Spotify doesn't support it
@@ -324,5 +326,67 @@ export const history = async (req: Request, res: Response) => {
     } catch (error) {
         console.error('History failed:', error);
         res.status(500).json({ message: 'Could not load your listening history.' });
+    }
+};
+
+// Uses the browser's time zone if it's a real one, otherwise UTC
+const readTimeZone = (req: Request) => {
+    const timeZone = typeof req.query.tz === 'string' ? req.query.tz : 'UTC';
+    try {
+        new Intl.DateTimeFormat('en', { timeZone });
+        return timeZone;
+    } catch {
+        return 'UTC';
+    }
+};
+
+// Counts how many days in a row (ending today or yesterday) had at least one play
+const countStreak = (days: string[], timeZone: string) => {
+    const dayString = (date: Date) => date.toLocaleDateString('en-CA', { timeZone });
+    const daySet = new Set(days);
+    const cursor = new Date();
+
+    // A streak still counts if you haven't listened yet today
+    if (!daySet.has(dayString(cursor))) cursor.setDate(cursor.getDate() - 1);
+
+    let streak = 0;
+    while (daySet.has(dayString(cursor))) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+};
+
+// Returns when you listen (weekday x hour), minutes per week, and your streak
+export const listeningClock = async (req: Request, res: Response) => {
+    const timeZone = readTimeZone(req);
+
+    try {
+        const userId = await getUserId(req);
+
+        // Grabs the latest plays first so the clock is up to date
+        try {
+            await syncPlays(userId, req.session.spotifyAccessToken!);
+        } catch (error) {
+            console.error('Play sync failed:', error);
+        }
+
+        const [heatmap, minutes, { days, firstDay, totalPlays }] = await Promise.all([
+            getHeatmap(userId, timeZone),
+            getWeeklyMinutes(userId),
+            getListeningDays(userId, timeZone),
+        ]);
+
+        res.json({
+            heatmap,
+            minutesThisWeek: minutes.thisWeek,
+            minutesLastWeek: minutes.lastWeek,
+            streakDays: countStreak(days, timeZone),
+            totalPlays,
+            trackingSince: firstDay,
+        });
+    } catch (error) {
+        console.error('Listening clock failed:', error);
+        res.status(500).json({ message: 'Could not load your listening clock.' });
     }
 };

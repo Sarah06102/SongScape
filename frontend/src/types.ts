@@ -39,3 +39,13 @@ export type MonthlyNumberOne = {
     month: string
     track: Track
 }
+
+// When the user listens, built from plays SongScape has saved
+export type ListeningClock = {
+    heatmap: { weekday: number; hour: number; plays: number }[]
+    minutesThisWeek: number
+    minutesLastWeek: number
+    streakDays: number
+    totalPlays: number
+    trackingSince: string | null
+}

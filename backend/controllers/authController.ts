@@ -2,6 +2,9 @@ import type { Request, Response } from 'express';
 import type {} from 'express-session';
 import { randomBytes } from 'node:crypto';
 import { exchangeSpotifyCode, getProfile } from '../services/spotify';
+import { getUserId } from '../services/currentUser';
+import { saveRefreshToken } from '../models/users';
+import { encryptToken } from '../services/tokenCrypto';
 
 // Handles Spotify callback
 export const spotifyCallback = async (req: Request, res: Response) => {
@@ -46,6 +49,15 @@ export const spotifyCallback = async (req: Request, res: Response) => {
         req.session.spotifyAccessToken = tokens.access_token;
         req.session.spotifyTokenExpiresAt = Date.now() + tokens.expires_in * 1000;
         req.session.spotifyRefreshToken = tokens.refresh_token;
+
+        // Remembers the refresh token (encrypted) so plays keep syncing in the background.
+        // Login still works if the database is down.
+        try {
+            const userId = await getUserId(req);
+            if (tokens.refresh_token) await saveRefreshToken(userId, encryptToken(tokens.refresh_token));
+        } catch (error) {
+            console.error('Could not save user for background sync:', error);
+        }
 
         // Saves the session before redirecting
         await new Promise<void>((resolve, reject) => {

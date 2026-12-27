@@ -11,9 +11,10 @@ import TopTracks from '../components/TopTracks'
 import RotationShifts from '../components/RotationShifts'
 import EraStats from '../components/EraStats'
 import MonthlyNumberOnes from '../components/MonthlyNumberOnes'
+import ListeningClock from '../components/ListeningClock'
 import MiniPlayer from '../components/MiniPlayer'
 import { PlayerContext } from '../context/player'
-import type { Artist, Eras, MonthlyNumberOne, RotationShifts as Shifts, Track } from '../types'
+import type { Artist, Eras, ListeningClock as Clock, MonthlyNumberOne, RotationShifts as Shifts, Track } from '../types'
 import { useCoverColor } from '../hooks/useCoverColor'
 
 const Dashboard = () => {
@@ -23,6 +24,9 @@ const Dashboard = () => {
     // Whether snapshots are being saved, and the date ranks are compared against
     const [rankTracking, setRankTracking] = useState<{ tracking: boolean; comparedTo: string | null }>({ tracking: false, comparedTo: null })
     const [monthlyNumberOnes, setMonthlyNumberOnes] = useState<MonthlyNumberOne[]>([])
+
+    const [clock, setClock] = useState<Clock | null>(null)
+    const [clockError, setClockError] = useState('')
 
     const [artists, setArtists] = useState<Artist[]>([]);
     const [artistsError, setArtistsError] = useState('');
@@ -171,6 +175,19 @@ const Dashboard = () => {
         }).then(data => { if (data) setEras(data) }).catch(() => setErasError('Could not work out your eras.'))
     }, [timeRange, navigate])
 
+    // Listening clock useEffect (sends the browser's time zone so hours match your clock)
+    useEffect(() => {
+        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+        fetch(`/api/stats/listening-clock?tz=${encodeURIComponent(timeZone)}`).then(response => {
+            if (response.status === 401) {
+                navigate('/', { replace: true })
+                return
+            }
+            if (!response.ok) throw new Error('Could not load listening clock.')
+            return response.json()
+        }).then(data => { if (data) setClock(data) }).catch(() => setClockError('Could not load your listening clock.'))
+    }, [navigate])
+
     // Monthly #1s useEffect (from saved snapshots, so it loads once)
     useEffect(() => {
         fetch('/api/stats/history').then(response => {
@@ -251,6 +268,8 @@ const Dashboard = () => {
                     <EraStats eras={eras} rangeLabel={rangeLabel} error={erasError} />
 
                     <RotationShifts shifts={shifts} error={shiftsError} />
+
+                    <ListeningClock clock={clock} error={clockError} />
 
                     <MonthlyNumberOnes months={monthlyNumberOnes} />
                 </section>

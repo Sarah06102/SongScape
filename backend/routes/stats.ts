@@ -1,6 +1,6 @@
 // Fetches a user's top tracks, top artists, recent plays
 import { Router } from "express";
-import { currentlyPlaying, eras, history, lastPlayed, rotationShifts, topArtists, topTracks } from "../controllers/statsController";
+import { currentlyPlaying, eras, history, lastPlayed, listeningClock, rotationShifts, topArtists, topTracks } from "../controllers/statsController";
 import { requireAuth } from "../middleware/requireAuth";
 
 const router = Router();
@@ -26,5 +26,8 @@ router.get('/eras', eras);
 
 // Returns your #1 track for each month from saved snapshots
 router.get('/history', history);
+
+// Returns when you listen, minutes per week, and your streak
+router.get('/listening-clock', listeningClock);
 
 export default router;

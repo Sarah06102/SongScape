@@ -151,3 +151,16 @@ export const getProfile = async (accessToken: string) => {
 
     return response.json();
 };
+
+// Gets the user's last 50 plays (the most Spotify keeps)
+export const getRecentlyPlayed = async (accessToken: string) => {
+    const response = await fetch('https://api.spotify.com/v1/me/player/recently-played?limit=50', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    if (!response.ok) {
+        throw new Error(`Spotify recently played request failed (${response.status})`);
+    }
+
+    return response.json();
+};
