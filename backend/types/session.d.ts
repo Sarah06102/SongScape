@@ -6,6 +6,8 @@ declare module 'express-session' {
         spotifyAccessToken?: string;
         spotifyTokenExpiresAt?: number;
         spotifyRefreshToken?: string;
+        // Permissions the user granted, space-separated (e.g. "user-top-read playlist-modify-private")
+        spotifyScopes?: string;
         // SongScape's own ID for the user, from the users table
         userId?: number;
     }

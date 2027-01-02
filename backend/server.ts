@@ -44,6 +44,8 @@ app.get('/api/health', (_req, res) => {
 
 // Reads cookies from incoming requests
 app.use(cookieParser());
+// Reads JSON request bodies (used by saving playlists)
+app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/internal', internalRoutes);

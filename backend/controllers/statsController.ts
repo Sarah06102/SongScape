@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import type {} from 'express-session';
-import { getTopTracks, getTopArtists, getCurrentlyPlaying, getLastPlayed, type TimeRange } from '../services/spotify';
+import { getTopTracks, getTopArtists, getCurrentlyPlaying, getLastPlayed, createPlaylist, addPlaylistItems, SpotifyPermissionError, type TimeRange } from '../services/spotify';
 import { getUserId } from '../services/currentUser';
 import { syncPlays } from '../services/playSync';
 import { getHeatmap, getListeningDays, getWeeklyMinutes } from '../models/plays';
@@ -215,46 +215,109 @@ export const lastPlayed = async (req: Request, res: Response) => {
 };
 
 // Compares the three time ranges to find new obsessions, all-time staples, and songs that fell off
+// Compares the top 50 for each range: new obsessions, all-time staples, and songs that fell off (full lists)
+const findShifts = async (token: string) => {
+    // Fetches the top 50 for each range at the same time
+    const [short, medium, long] = await Promise.all([
+        getTopTracks(token, 'short_term', 50),
+        getTopTracks(token, 'medium_term', 50),
+        getTopTracks(token, 'long_term', 50),
+    ]);
+
+    const shortTracks: SpotifyTrack[] = short.items;
+    const mediumKeys = new Set((medium.items as SpotifyTrack[]).map(songKey));
+    const longTracks: SpotifyTrack[] = long.items;
+    const shortKeys = new Set(shortTracks.map(songKey));
+    const longKeys = new Set(longTracks.map(songKey));
+
+    return {
+        // In your last 4 weeks, but not in your top for the year
+        newObsessions: shortTracks.filter(track => !longKeys.has(songKey(track))),
+        // In your top for all three ranges, in the order you play them most this year
+        staples: longTracks.filter(track => shortKeys.has(songKey(track)) && mediumKeys.has(songKey(track))),
+        // In your top for the year, but gone from your last 4 weeks
+        fellOff: longTracks.filter(track => !shortKeys.has(songKey(track))),
+    };
+};
+
 export const rotationShifts = async (req: Request, res: Response) => {
     const token = req.session.spotifyAccessToken!;
 
     try {
-        // Fetches the top 50 for each range at the same time
-        const [short, medium, long] = await Promise.all([
-            getTopTracks(token, 'short_term', 50),
-            getTopTracks(token, 'medium_term', 50),
-            getTopTracks(token, 'long_term', 50),
-        ]);
-
-        const shortTracks: SpotifyTrack[] = short.items;
-        const mediumKeys = new Set((medium.items as SpotifyTrack[]).map(songKey));
-        const longTracks: SpotifyTrack[] = long.items;
-        const shortKeys = new Set(shortTracks.map(songKey));
-        const longKeys = new Set(longTracks.map(songKey));
-
-        // In your last 4 weeks, but not in your top for the year
-        const newObsessions = shortTracks
-            .filter(track => !longKeys.has(songKey(track)))
-            .slice(0, SHIFT_LIST_SIZE);
-
-        // In your top for all three ranges, in the order you play them most this year
-        const staples = longTracks
-            .filter(track => shortKeys.has(songKey(track)) && mediumKeys.has(songKey(track)))
-            .slice(0, SHIFT_LIST_SIZE);
-
-        // In your top for the year, but gone from your last 4 weeks
-        const fellOff = longTracks
-            .filter(track => !shortKeys.has(songKey(track)))
-            .slice(0, SHIFT_LIST_SIZE);
+        const shifts = await findShifts(token);
 
         res.json({
-            newObsessions: newObsessions.map(toTrack),
-            staples: staples.map(toTrack),
-            fellOff: fellOff.map(toTrack),
+            newObsessions: shifts.newObsessions.slice(0, SHIFT_LIST_SIZE).map(toTrack),
+            staples: shifts.staples.slice(0, SHIFT_LIST_SIZE).map(toTrack),
+            fellOff: shifts.fellOff.slice(0, SHIFT_LIST_SIZE).map(toTrack),
         });
     } catch (error) {
         console.error('Rotation shifts failed:', error);
         res.status(502).json({ message: 'Could not compare your listening over time.' });
+    }
+};
+
+// What can be saved as a playlist, and what to call it
+const PLAYLIST_SOURCES = {
+    rotation: 'My rotation',
+    newObsessions: 'New obsessions',
+    staples: 'All-time staples',
+    fellOff: 'Fell off',
+} as const;
+type PlaylistSource = keyof typeof PLAYLIST_SOURCES;
+
+const RANGE_NAMES: Record<TimeRange, string> = {
+    short_term: '4 weeks',
+    medium_term: '6 months',
+    long_term: '1 year',
+};
+
+// Saves a list as a private Spotify playlist. Body: { source, timeRange? }
+export const savePlaylist = async (req: Request, res: Response) => {
+    const token = req.session.spotifyAccessToken!;
+    const source = req.body?.source as PlaylistSource;
+    const timeRange = (req.body?.timeRange ?? 'short_term') as TimeRange;
+
+    if (!Object.hasOwn(PLAYLIST_SOURCES, source) || !Object.hasOwn(RANGE_NAMES, timeRange)) {
+        res.status(400).json({ message: 'Unknown playlist.' });
+        return;
+    }
+
+    // People who logged in before playlists existed need to approve the new permission
+    const needsPermission = () =>
+        res.status(403).json({ code: 'needs_permission', message: 'Log in again to let SongScape make playlists.' });
+    if (!req.session.spotifyScopes?.split(' ').includes('playlist-modify-private')) {
+        needsPermission();
+        return;
+    }
+
+    try {
+        const tracks: SpotifyTrack[] = source === 'rotation'
+            ? (await getTopTracks(token, timeRange, 50)).items
+            : (await findShifts(token))[source];
+
+        if (tracks.length === 0) {
+            res.status(422).json({ message: 'There are no songs in this list yet.' });
+            return;
+        }
+
+        // "My rotation · 4 weeks" / "New obsessions", plus the date it was made
+        const name = source === 'rotation'
+            ? `${PLAYLIST_SOURCES.rotation} · ${RANGE_NAMES[timeRange]}`
+            : PLAYLIST_SOURCES[source];
+        const date = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+        const playlist = await createPlaylist(token, `${name} (SongScape)`, `Made with SongScape on ${date}.`);
+        await addPlaylistItems(token, playlist.id, tracks.map(track => `spotify:track:${track.id}`));
+
+        res.status(201).json({ url: playlist.external_urls.spotify, count: tracks.length });
+    } catch (error) {
+        if (error instanceof SpotifyPermissionError) {
+            needsPermission();
+            return;
+        }
+        console.error('Save playlist failed:', error);
+        res.status(502).json({ message: 'Could not make the playlist. Try again.' });
     }
 };
 

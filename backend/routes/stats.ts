@@ -1,6 +1,6 @@
 // Fetches a user's top tracks, top artists, recent plays
 import { Router } from "express";
-import { currentlyPlaying, eras, history, lastPlayed, listeningClock, rotationShifts, topArtists, topTracks } from "../controllers/statsController";
+import { currentlyPlaying, eras, history, lastPlayed, listeningClock, rotationShifts, savePlaylist, topArtists, topTracks } from "../controllers/statsController";
 import { requireAuth } from "../middleware/requireAuth";
 
 const router = Router();
@@ -29,5 +29,8 @@ router.get('/history', history);
 
 // Returns when you listen, minutes per week, and your streak
 router.get('/listening-clock', listeningClock);
+
+// Saves a list (your rotation, new obsessions, staples, fell off) as a private Spotify playlist
+router.post('/playlists', savePlaylist);
 
 export default router;

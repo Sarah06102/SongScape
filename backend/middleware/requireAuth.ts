@@ -35,6 +35,7 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
 
         req.session.spotifyAccessToken = tokens.access_token;
         req.session.spotifyTokenExpiresAt = Date.now() + tokens.expires_in * 1000;
+        if (tokens.scope) req.session.spotifyScopes = tokens.scope;
 
         // Spotify only sometimes sends a new refresh token
         if (tokens.refresh_token) {

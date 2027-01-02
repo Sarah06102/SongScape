@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar'
 import NowPlaying from '../components/NowPlaying'
 import TimeRangePicker from '../components/TimeRangePicker'
 import ShareCard from '../components/ShareCard'
+import SavePlaylistButton from '../components/SavePlaylistButton'
 import { timeRanges, type TimeRange } from '../timeRanges'
 import TopArtists from '../components/TopArtists'
 import TopTrackHero from '../components/TopTrackHero'
@@ -244,6 +245,7 @@ const Dashboard = () => {
                             {rankNote && <p className="mt-1 text-sm text-[#D8BDD3]">{rankNote}</p>}
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
+                            <SavePlaylistButton source="rotation" timeRange={timeRange} disabled={tracks.length === 0} />
                             <ShareCard
                                 tracks={tracks}
                                 artists={artists}

@@ -164,3 +164,34 @@ export const getRecentlyPlayed = async (accessToken: string) => {
 
     return response.json();
 };
+
+// Thrown when Spotify says the user hasn't granted a permission we need
+export class SpotifyPermissionError extends Error {}
+
+// Creates a private playlist for the signed-in user and returns it (id, external_urls)
+export const createPlaylist = async (accessToken: string, name: string, description: string) => {
+    const response = await fetch('https://api.spotify.com/v1/me/playlists', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, description, public: false }),
+    });
+
+    if (response.status === 403) throw new SpotifyPermissionError('Missing playlist permission');
+    if (!response.ok) throw new Error(`Spotify create playlist failed (${response.status})`);
+
+    return response.json() as Promise<{ id: string; external_urls: { spotify: string } }>;
+};
+
+// Adds tracks to a playlist, 100 at a time (Spotify's limit per request)
+export const addPlaylistItems = async (accessToken: string, playlistId: string, uris: string[]) => {
+    for (let start = 0; start < uris.length; start += 100) {
+        const response = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/items`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ uris: uris.slice(start, start + 100) }),
+        });
+
+        if (response.status === 403) throw new SpotifyPermissionError('Missing playlist permission');
+        if (!response.ok) throw new Error(`Spotify add playlist items failed (${response.status})`);
+    }
+};

@@ -1,5 +1,6 @@
 import type { RotationShifts as Shifts, Track } from '../types'
 import { PlayableCover, PlayableRow } from './PlayableRow'
+import SavePlaylistButton from './SavePlaylistButton'
 
 type RotationShiftsProps = {
     shifts: Shifts | null
@@ -12,11 +13,12 @@ type GroupProps = {
     accent: string
     tracks: Track[]
     emptyMessage: string
+    source: 'newObsessions' | 'staples' | 'fellOff'
 }
 
 // One column: a heading, a short explanation, and up to five tracks
-const Group = ({ title, description, accent, tracks, emptyMessage }: GroupProps) => (
-    <div className="rounded-2xl border border-[#FFF2E3]/10 bg-white/5 p-5">
+const Group = ({ title, description, accent, tracks, emptyMessage, source }: GroupProps) => (
+    <div className="flex flex-col rounded-2xl border border-[#FFF2E3]/10 bg-white/5 p-5">
         <h3 className="flex items-center gap-2 font-semibold">
             <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: accent }} />
             {title}
@@ -40,6 +42,13 @@ const Group = ({ title, description, accent, tracks, emptyMessage }: GroupProps)
         ) : (
             <p className="mt-4 text-sm text-[#D8BDD3]/70">{emptyMessage}</p>
         )}
+
+        {/* Saves the whole list (up to 50 songs), not just the five shown */}
+        {tracks.length > 0 && (
+            <div className="mt-auto pt-4">
+                <SavePlaylistButton source={source} size="small" />
+            </div>
+        )}
     </div>
 )
 
@@ -58,6 +67,7 @@ export default function RotationShifts({ shifts, error }: RotationShiftsProps) {
                         description="On repeat lately, but not in your top for the year."
                         accent="#E9A15B"
                         tracks={shifts.newObsessions}
+                        source="newObsessions"
                         emptyMessage="Nothing new lately. You know what you like."
                     />
                     <Group
@@ -65,6 +75,7 @@ export default function RotationShifts({ shifts, error }: RotationShiftsProps) {
                         description="In your top for 4 weeks, 6 months, and the year."
                         accent="#C98BBE"
                         tracks={shifts.staples}
+                        source="staples"
                         emptyMessage="No song has stayed in all three yet."
                     />
                     <Group
@@ -72,6 +83,7 @@ export default function RotationShifts({ shifts, error }: RotationShiftsProps) {
                         description="Big this year, but not in your last 4 weeks."
                         accent="#8A7F9E"
                         tracks={shifts.fellOff}
+                        source="fellOff"
                         emptyMessage="Nothing has dropped off. Loyal."
                     />
                 </div>

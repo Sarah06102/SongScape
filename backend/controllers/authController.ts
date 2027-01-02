@@ -49,6 +49,7 @@ export const spotifyCallback = async (req: Request, res: Response) => {
         req.session.spotifyAccessToken = tokens.access_token;
         req.session.spotifyTokenExpiresAt = Date.now() + tokens.expires_in * 1000;
         req.session.spotifyRefreshToken = tokens.refresh_token;
+        req.session.spotifyScopes = tokens.scope ?? '';
 
         // Remembers the refresh token (encrypted) so plays keep syncing in the background.
         // Login still works if the database is down.
@@ -103,7 +104,7 @@ export const spotifyLogin = (_req: Request, res: Response) => {
         client_id: clientId,
         redirect_uri: redirectUri,
         response_type: 'code',
-        scope: 'user-top-read user-read-currently-playing user-read-recently-played',
+        scope: 'user-top-read user-read-currently-playing user-read-recently-played playlist-modify-private',
         state,
         // Always shows Spotify's approval screen, which has a "Not you?" link for switching accounts
         show_dialog: 'true',
