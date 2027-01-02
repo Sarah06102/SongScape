@@ -14,13 +14,26 @@ import EraStats from '../components/EraStats'
 import MonthlyNumberOnes from '../components/MonthlyNumberOnes'
 import ListeningClock from '../components/ListeningClock'
 import MiniPlayer from '../components/MiniPlayer'
+import RecentlyPlayed from '../components/RecentlyPlayed'
+import MostPlayed from '../components/MostPlayed'
+import TasteMatchInvite from '../components/TasteMatchInvite'
+import Skeleton from '../components/Skeleton'
 import { PlayerContext } from '../context/player'
-import type { Artist, Eras, ListeningClock as Clock, MonthlyNumberOne, RotationShifts as Shifts, Track } from '../types'
+import type { Artist, Eras, ListeningClock as Clock, MonthlyNumberOne, PlayCounts, RecentPlay, RotationShifts as Shifts, Track } from '../types'
 import { useCoverColor } from '../hooks/useCoverColor'
 
 const Dashboard = () => {
     const [tracks, setTracks] = useState<Track[]>([])
     const [tracksError, setTracksError] = useState('');
+
+    // Which time range the shown tracks and artists are for, so a range switch shows as loading
+    const [tracksRange, setTracksRange] = useState<TimeRange | null>(null)
+    const [artistsRange, setArtistsRange] = useState<TimeRange | null>(null)
+
+    const [recentPlays, setRecentPlays] = useState<RecentPlay[] | null>(null)
+    const [recentError, setRecentError] = useState('')
+    const [playCounts, setPlayCounts] = useState<PlayCounts | null>(null)
+    const [playCountsError, setPlayCountsError] = useState('')
 
     // Whether snapshots are being saved, and the date ranks are compared against
     const [rankTracking, setRankTracking] = useState<{ tracking: boolean; comparedTo: string | null }>({ tracking: false, comparedTo: null })
@@ -67,6 +80,7 @@ const Dashboard = () => {
         }).then(data => {
             if (!data) return
             setTracks(data.items)
+            setTracksRange(timeRange)
             setRankTracking({ tracking: data.tracking, comparedTo: data.comparedTo })
         }).catch(() => setTracksError('Could not load top tracks.'))
     }, [timeRange, navigate]);
@@ -80,7 +94,11 @@ const Dashboard = () => {
             }
             if (!response.ok) throw new Error('Could not load top artists.')
             return response.json()
-        }).then(data => { if (data) setArtists(data.items) }).catch(() => setArtistsError('Could not load top artists.'))
+        }).then(data => {
+            if (!data) return
+            setArtists(data.items)
+            setArtistsRange(timeRange)
+        }).catch(() => setArtistsError('Could not load top artists.'))
     }, [timeRange, navigate]);
 
     // Currently playing useEffect
@@ -151,6 +169,45 @@ const Dashboard = () => {
             window.clearTimeout(timer)
         }
     }, [navigate]);
+
+    // Opens a taste match link that was clicked before logging in
+    useEffect(() => {
+        const pendingMatch = sessionStorage.getItem('pendingMatch')
+        if (pendingMatch) {
+            sessionStorage.removeItem('pendingMatch')
+            navigate(`/match/${pendingMatch}`)
+        }
+    }, [navigate])
+
+    // Recently played, then play counts (recent saves the newest plays first, so counts include them)
+    useEffect(() => {
+        let active = true
+        const load = async () => {
+            try {
+                const response = await fetch('/api/stats/recent')
+                if (response.status === 401) {
+                    navigate('/', { replace: true })
+                    return
+                }
+                if (!response.ok) throw new Error()
+                const data = await response.json()
+                if (active) setRecentPlays(data.plays)
+            } catch {
+                if (active) setRecentError('Could not load your recent plays.')
+            }
+
+            try {
+                const response = await fetch('/api/stats/play-counts')
+                if (!response.ok) throw new Error()
+                const data = await response.json()
+                if (active) setPlayCounts(data)
+            } catch {
+                if (active) setPlayCountsError('Could not count your plays.')
+            }
+        }
+        void load()
+        return () => { active = false }
+    }, [navigate])
 
     // Profile useEffect
     useEffect(() => {
@@ -256,15 +313,21 @@ const Dashboard = () => {
                     </div>
 
                     {/* Top track beside the turntable on wide screens, stacked on small ones */}
-                    <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                        {topTrack && <TopTrackHero track={topTrack} />}
+                    <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                        {topTrack ? <TopTrackHero track={topTrack} /> : !tracksError && <Skeleton className="min-h-52 rounded-2xl" />}
                         <NowPlaying nowPlaying={nowPlaying} lastPlayed={lastPlayed} message={nowPlayingMessage} />
                     </div>
 
-                    <div className="mt-6 grid gap-8 border-t border-white/20 pt-5 md:grid-cols-2">
+                    <div className="mt-6 grid grid-cols-1 gap-8 border-t border-white/20 pt-5 md:grid-cols-2">
                         {/* The hero already shows #1, so the list starts at #2 */}
-                        <TopTracks tracks={tracks.slice(1)} startRank={2} error={tracksError} />
-                        <TopArtists artists={artists} error={artistsError} />
+                        <TopTracks tracks={tracks.slice(1)} startRank={2} error={tracksError} loading={tracksRange !== timeRange} />
+                        <TopArtists artists={artists} error={artistsError} loading={artistsRange !== timeRange} />
+                    </div>
+
+                    {/* Built from plays SongScape saves, so these follow real listening rather than Spotify's rankings */}
+                    <div className="mt-10 grid grid-cols-1 gap-8 border-t border-white/20 pt-6 md:grid-cols-2">
+                        <RecentlyPlayed plays={recentPlays} error={recentError} />
+                        <MostPlayed counts={playCounts} error={playCountsError} />
                     </div>
 
                     <EraStats eras={eras} rangeLabel={rangeLabel} error={erasError} />
@@ -274,6 +337,8 @@ const Dashboard = () => {
                     <ListeningClock clock={clock} error={clockError} />
 
                     <MonthlyNumberOnes months={monthlyNumberOnes} />
+
+                    <TasteMatchInvite />
                 </section>
             </main>
             {playing && <MiniPlayer track={playing} onClose={() => setPlaying(null)} />}

@@ -88,3 +88,39 @@ export const getMonthlyNumberOnes = async (userId: number) => {
     );
     return rows;
 };
+
+// Gets the newest snapshot for a list (today's included), or null if there isn't one
+export const getLatestSnapshot = async (userId: number, kind: SnapshotKind, timeRange: TimeRange) => {
+    const { rows } = await pool.query<{ taken_on: string; rank: number; spotify_id: string; name: string; artist: string | null; image: string | null }>(
+        `select to_char(s.taken_on, 'YYYY-MM-DD') as taken_on, i.rank, i.spotify_id, i.name, i.artist, i.image
+         from snapshots s
+         join snapshot_items i on i.snapshot_id = s.id
+         where s.id = (
+             select id from snapshots
+             where user_id = $1 and kind = $2 and time_range = $3
+             order by taken_on desc
+             limit 1
+         )
+         order by i.rank`,
+        [userId, kind, timeRange],
+    );
+    if (rows.length === 0) return null;
+    return {
+        takenOn: rows[0].taken_on,
+        items: rows.map(row => ({ rank: row.rank, spotifyId: row.spotify_id, name: row.name, artist: row.artist, image: row.image })),
+    };
+};
+
+// An artist's rank on each saved day (null when they weren't in the top 50), oldest first
+export const getArtistRankHistory = async (userId: number, artistId: string, timeRange: TimeRange) => {
+    const { rows } = await pool.query<{ taken_on: string; rank: number | null }>(
+        `select to_char(s.taken_on, 'YYYY-MM-DD') as taken_on, i.rank
+         from snapshots s
+         left join snapshot_items i on i.snapshot_id = s.id and i.spotify_id = $2
+         where s.user_id = $1 and s.kind = 'artists' and s.time_range = $3
+         order by s.taken_on
+         limit 365`,
+        [userId, artistId, timeRange],
+    );
+    return rows.map(row => ({ date: row.taken_on, rank: row.rank }));
+};

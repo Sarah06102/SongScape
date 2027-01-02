@@ -13,7 +13,7 @@ type GroupProps = {
     accent: string
     tracks: Track[]
     emptyMessage: string
-    source: 'newObsessions' | 'staples' | 'fellOff'
+    source: 'newObsessions' | 'staples' | 'fellOff' | 'forgotten'
 }
 
 // One column: a heading, a short explanation, and up to five tracks
@@ -57,11 +57,11 @@ export default function RotationShifts({ shifts, error }: RotationShiftsProps) {
     return (
         <section className="mt-10 border-t border-white/20 pt-6">
             <h2 className="font-[Playfair] text-2xl font-semibold">How your rotation is shifting</h2>
-            <p className="mt-1 text-sm text-[#D8BDD3]">Comparing your last 4 weeks with your last year.</p>
+            <p className="mt-1 text-sm text-[#D8BDD3]">Comparing your last 4 weeks, 6 months, and year.</p>
             {error && <p role="alert" className="mt-3">{error}</p>}
 
             {shifts && (
-                <div className="mt-5 grid gap-4 md:grid-cols-3">
+                <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <Group
                         title="New obsessions"
                         description="On repeat lately, but not in your top for the year."
@@ -80,11 +80,19 @@ export default function RotationShifts({ shifts, error }: RotationShiftsProps) {
                     />
                     <Group
                         title="Fell off"
-                        description="Big this year, but not in your last 4 weeks."
+                        description="Big this year and the last 6 months, but not your last 4 weeks."
                         accent="#8A7F9E"
                         tracks={shifts.fellOff}
                         source="fellOff"
                         emptyMessage="Nothing has dropped off. Loyal."
+                    />
+                    <Group
+                        title="Forgotten favorites"
+                        description="In your top for the year, but gone for the last 6 months."
+                        accent="#6FA8A0"
+                        tracks={shifts.forgotten}
+                        source="forgotten"
+                        emptyMessage="You haven't forgotten anyone."
                     />
                 </div>
             )}

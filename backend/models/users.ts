@@ -25,3 +25,27 @@ export const getUsersWithRefreshTokens = async () => {
     );
     return rows;
 };
+
+// Returns the user's match code, creating one the first time
+export const getOrCreateMatchCode = async (userId: number, newCode: string) => {
+    const { rows } = await pool.query<{ match_code: string }>(
+        'update users set match_code = coalesce(match_code, $2) where id = $1 returning match_code',
+        [userId, newCode],
+    );
+    return rows[0].match_code;
+};
+
+// Finds whose match code this is
+export const findUserByMatchCode = async (code: string) => {
+    const { rows } = await pool.query<{ id: number; display_name: string | null }>(
+        'select id, display_name from users where match_code = $1',
+        [code],
+    );
+    return rows[0] ?? null;
+};
+
+// The user's display name
+export const getDisplayName = async (userId: number) => {
+    const { rows } = await pool.query<{ display_name: string | null }>('select display_name from users where id = $1', [userId]);
+    return rows[0]?.display_name ?? null;
+};

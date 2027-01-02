@@ -23,6 +23,7 @@ export type RotationShifts = {
     newObsessions: Track[]
     staples: Track[]
     fellOff: Track[]
+    forgotten: Track[]
 }
 
 // How old the music in the user's top 50 is
@@ -48,4 +49,37 @@ export type ListeningClock = {
     streakDays: number
     totalPlays: number
     trackingSince: string | null
+}
+
+// A saved play, newest first
+export type RecentPlay = Track & { playedAt: string }
+
+// Most-played songs over a period, counted from saved plays
+export type PlayCounts = {
+    days: number
+    totalPlays: number
+    uniqueTracks: number
+    tracks: { track: Track; plays: number }[]
+}
+
+// One artist's page: ranks per range, your songs by them, plays, and rank history
+export type ArtistDetail = {
+    artist: Artist
+    ranks: Record<'short_term' | 'medium_term' | 'long_term', number | null>
+    tracks: { track: Track; ranks: Record<'short_term' | 'medium_term' | 'long_term', number | null> }[]
+    playsLast30Days: number | null
+    history: { date: string; rank: number | null }[]
+}
+
+// How your taste compares with a friend's
+export type TasteMatch = {
+    friendName: string
+    yourName: string | null
+    rangeLabel: string
+    friendUpdatedOn: string
+    score: number
+    sharedArtistCount: number
+    sharedArtists: Artist[]
+    sharedTracks: Track[]
+    theirPicks: Track[]
 }

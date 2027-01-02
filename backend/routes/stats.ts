@@ -2,6 +2,7 @@
 import { Router } from "express";
 import { currentlyPlaying, eras, history, lastPlayed, listeningClock, rotationShifts, savePlaylist, topArtists, topTracks } from "../controllers/statsController";
 import { requireAuth } from "../middleware/requireAuth";
+import { artistDetail, playCounts, recentPlays } from "../controllers/insightsController";
 
 const router = Router();
 router.use(requireAuth);
@@ -32,5 +33,14 @@ router.get('/listening-clock', listeningClock);
 
 // Saves a list (your rotation, new obsessions, staples, fell off) as a private Spotify playlist
 router.post('/playlists', savePlaylist);
+
+// Returns your latest saved plays
+router.get('/recent', recentPlays);
+
+// Returns your most-played songs over the last 30 days
+router.get('/play-counts', playCounts);
+
+// Returns one artist's ranks, your songs by them, plays, and rank history
+router.get('/artists/:id', artistDetail);
 
 export default router;

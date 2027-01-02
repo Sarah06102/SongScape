@@ -36,7 +36,7 @@ export default function EraStats({ eras, rangeLabel, error }: EraStatsProps) {
             )}
 
             {eras && eras.averageYear !== null && (
-                <div className="mt-5 grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+                <div className="mt-5 grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
                     {/* Average year and the two extremes */}
                     <div className="rounded-2xl border border-[#FFF2E3]/10 bg-white/5 p-6">
                         <p className="text-sm text-[#D8BDD3]">Your rotation averages</p>

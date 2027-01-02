@@ -120,7 +120,7 @@ export default function ListeningClock({ clock, error }: ListeningClockProps) {
 
             {clock && clock.totalPlays >= MIN_PLAYS && (
                 <>
-                    <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                    <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <Stat
                             value={`${clock.minutesThisWeek.toLocaleString()} min`}
                             label="Listened in the last 7 days"
@@ -139,6 +139,7 @@ export default function ListeningClock({ clock, error }: ListeningClockProps) {
 
                     {summary && <p className="mt-6 text-sm text-[#FFF2E3]">{summary}</p>}
 
+                    <p className="mt-2 text-xs text-[#D8BDD3]/70 sm:hidden">Swipe the grid to see the whole day.</p>
                     {/* Scrolls sideways on small screens instead of squashing the cells */}
                     <div className="mt-3 overflow-x-auto">
                         <div className="min-w-[40rem]">

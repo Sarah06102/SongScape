@@ -22,7 +22,7 @@ export default function MonthlyNumberOnes({ months }: MonthlyNumberOnesProps) {
                 Your top track of the last 4 weeks, saved each month you visit. This fills in over time.
             </p>
 
-            <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <ol className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {months.map(({ month, track }) => (
                     <li key={month} className="rounded-2xl border border-[#FFF2E3]/10 bg-white/5 p-3">
                         <p className="px-1 text-xs uppercase tracking-wider text-[#D8BDD3]/80">{formatMonth(month)}</p>

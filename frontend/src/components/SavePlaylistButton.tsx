@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { TimeRange } from '../timeRanges'
 
-type Source = 'rotation' | 'newObsessions' | 'staples' | 'fellOff'
+type Source = 'rotation' | 'newObsessions' | 'staples' | 'fellOff' | 'forgotten'
 
 type SavePlaylistButtonProps = {
     source: Source

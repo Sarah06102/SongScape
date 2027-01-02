@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import statsRoutes from './routes/stats';
 import internalRoutes from './routes/internal';
+import matchRoutes from './routes/match';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 import { pool } from './config/db';
@@ -49,6 +50,7 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/internal', internalRoutes);
+app.use('/api/match', matchRoutes);
 
 // Start server once the database is up to date
 const PORT = Number(process.env.PORT ?? 3001);

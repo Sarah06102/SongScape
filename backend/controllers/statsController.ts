@@ -15,10 +15,10 @@ const readTimeRange = (req: Request) => {
 };
 
 // Shape of a track as Spotify returns it
-type SpotifyTrack = {
+export type SpotifyTrack = {
     id: string;
     name: string;
-    artists: { name: string }[];
+    artists: { id?: string; name: string }[];
     album: { images: { url: string }[]; release_date?: string };
 };
 
@@ -26,10 +26,10 @@ type SpotifyTrack = {
 const SHIFT_LIST_SIZE = 5;
 
 // Matches the same song even when Spotify lists it under a different ID (single vs album)
-const songKey = (track: SpotifyTrack) =>
+export const songKey = (track: SpotifyTrack) =>
     `${track.name.toLowerCase()}|${track.artists[0]?.name.toLowerCase() ?? ''}`;
 
-const toTrack = (track: SpotifyTrack) => ({
+export const toTrack = (track: SpotifyTrack) => ({
     id: track.id,
     title: track.name,
     artist: track.artists.map(artist => artist.name).join(', '),
@@ -37,13 +37,13 @@ const toTrack = (track: SpotifyTrack) => ({
 });
 
 // Shape of an artist as Spotify returns it
-type SpotifyArtist = {
+export type SpotifyArtist = {
     id: string;
     name: string;
     images: { url: string }[];
 };
 
-const toArtist = (artist: SpotifyArtist) => ({
+export const toArtist = (artist: SpotifyArtist) => ({
     id: artist.id,
     name: artist.name,
     image: artist.images[0]?.url ?? null,
@@ -215,8 +215,8 @@ export const lastPlayed = async (req: Request, res: Response) => {
 };
 
 // Compares the three time ranges to find new obsessions, all-time staples, and songs that fell off
-// Compares the top 50 for each range: new obsessions, all-time staples, and songs that fell off (full lists)
-const findShifts = async (token: string) => {
+// Compares the top 50 for each range: new obsessions, staples, fell off, and forgotten favorites (full lists)
+export const findShifts = async (token: string) => {
     // Fetches the top 50 for each range at the same time
     const [short, medium, long] = await Promise.all([
         getTopTracks(token, 'short_term', 50),
@@ -235,8 +235,10 @@ const findShifts = async (token: string) => {
         newObsessions: shortTracks.filter(track => !longKeys.has(songKey(track))),
         // In your top for all three ranges, in the order you play them most this year
         staples: longTracks.filter(track => shortKeys.has(songKey(track)) && mediumKeys.has(songKey(track))),
-        // In your top for the year, but gone from your last 4 weeks
-        fellOff: longTracks.filter(track => !shortKeys.has(songKey(track))),
+        // Big this year and in the last 6 months, but gone from your last 4 weeks
+        fellOff: longTracks.filter(track => mediumKeys.has(songKey(track)) && !shortKeys.has(songKey(track))),
+        // In your top for the year, but not in the last 6 months or 4 weeks
+        forgotten: longTracks.filter(track => !mediumKeys.has(songKey(track)) && !shortKeys.has(songKey(track))),
     };
 };
 
@@ -250,6 +252,7 @@ export const rotationShifts = async (req: Request, res: Response) => {
             newObsessions: shifts.newObsessions.slice(0, SHIFT_LIST_SIZE).map(toTrack),
             staples: shifts.staples.slice(0, SHIFT_LIST_SIZE).map(toTrack),
             fellOff: shifts.fellOff.slice(0, SHIFT_LIST_SIZE).map(toTrack),
+            forgotten: shifts.forgotten.slice(0, SHIFT_LIST_SIZE).map(toTrack),
         });
     } catch (error) {
         console.error('Rotation shifts failed:', error);
@@ -263,6 +266,7 @@ const PLAYLIST_SOURCES = {
     newObsessions: 'New obsessions',
     staples: 'All-time staples',
     fellOff: 'Fell off',
+    forgotten: 'Forgotten favorites',
 } as const;
 type PlaylistSource = keyof typeof PLAYLIST_SOURCES;
 
