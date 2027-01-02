@@ -105,6 +105,8 @@ export const spotifyLogin = (_req: Request, res: Response) => {
         response_type: 'code',
         scope: 'user-top-read user-read-currently-playing user-read-recently-played',
         state,
+        // Always shows Spotify's approval screen, which has a "Not you?" link for switching accounts
+        show_dialog: 'true',
     }).toString();
 
     // Sends browser to Spotify
