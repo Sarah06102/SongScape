@@ -67,8 +67,9 @@ export const spotifyCallback = async (req: Request, res: Response) => {
             });
         });
 
-        // Opens the dashboard after Spotify login
-        res.redirect('http://127.0.0.1:5173/dashboard');
+        // Opens the dashboard after Spotify login (FRONTEND_URL is the live site's address once deployed)
+        const frontendUrl = process.env.FRONTEND_URL ?? 'http://127.0.0.1:5173';
+        res.redirect(`${frontendUrl}/dashboard`);
     } catch (error) {
         console.error(error);
         res.status(502).send('Could not get Spotify access token.');

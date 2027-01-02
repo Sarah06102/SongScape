@@ -32,7 +32,7 @@ export const syncPlays = async (userId: number, accessToken: string) => {
 };
 
 // Syncs every user with a saved refresh token, one at a time
-const syncEveryone = async () => {
+export const syncEveryone = async () => {
     const users = await getUsersWithRefreshTokens();
 
     for (const user of users) {

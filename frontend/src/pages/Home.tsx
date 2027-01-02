@@ -54,7 +54,7 @@ const Home = () => {
                     <div>
                         <h1 className="text-[#FFF2E3] text-5xl font-[Playfair]">See what you've been listening to.</h1>
                         <p className="text-[#D8BDD3] mt-4">Explore your top tracks and artists from Spotify.</p>
-                        <button type="button" onClick={() => window.location.assign('http://127.0.0.1:3001/api/auth/login')} className="bg-[#FFF0D8] mt-6 text-[#32152F] rounded-full px-6 py-3 flex flex-row gap-3 items-center cursor-pointer hover:bg-amber-50 transition-all ease-in-out duration-200">
+                        <button type="button" onClick={() => window.location.assign('/api/auth/login')} className="bg-[#FFF0D8] mt-6 text-[#32152F] rounded-full px-6 py-3 flex flex-row gap-3 items-center cursor-pointer hover:bg-amber-50 transition-all ease-in-out duration-200">
                             <img src="/spotify-icon.webp" className="size-6 shrink-0 object-contain brightness-0" />
                             <span>Connect Spotify</span>
                             <FaArrowRightLong />
